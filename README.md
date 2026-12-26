@@ -2,7 +2,9 @@
 
 Toolz combines media conversion, image editing, text utilities and local file transfers on macOS, Linux and Windows.
 
-[Download Toolz for Apple Silicon](https://github.com/ycai06/toolz/releases/download/v1.24.1/Toolz-macOS.zip) · [Releases](https://github.com/ycai06/toolz/releases)
+[Windows x64](https://github.com/ycai06/toolz/releases/download/desktop-1.24.1/Toolz-Windows-x64.zip) · [Linux x86-64](https://github.com/ycai06/toolz/releases/download/desktop-1.24.1/Toolz-Linux-x86_64.tar.gz) · [macOS Apple Silicon](https://github.com/ycai06/toolz/releases/download/v1.24.1/Toolz-macOS.zip) · [Releases](https://github.com/ycai06/toolz/releases)
+
+[Desktop checksums](https://github.com/ycai06/toolz/releases/download/desktop-1.24.1/SHA256SUMS) · [Proposed tools](docs/tool-ideas.md)
 
 ## Windows x64
 
@@ -24,13 +26,17 @@ New installations save output to `~/Toolz`. Existing QUANT preferences are read 
 
 This beta exposes 84 of the original 103 tools. Recording and screenshots open Apple's Screenshot toolbar. Choose the mode and destination there. Instant replay, remote input, the audio mixer, OCR and AI background removal are among the features excluded from this build. Some online services depend on third-party availability. The full catalog has not been tested end to end.
 
-## Text tools
+## Text tools in the Windows and Linux releases
 
 **Clean lines** trims whitespace and skips blank lines. Choose **Duplicates only** to see each repeated line once, in order of first appearance. Matching is case-sensitive. **Sort and deduplicate** produces a sorted list of unique entries. **Sort descending** sorts from high to low, while **Reverse order** flips the original sequence without sorting.
 
 **JSON formatter** reports the line and column of a syntax error. You can clear invalid input directly or edit it to refresh the preview.
 
-## Build
+## Build on Linux or Windows
+
+See the [native packaging workflow](.github/workflows/desktop.yml) for the tested commands. Linux needs Rust, pkg-config and ALSA development headers. Run `cargo build --locked --release --bin quant-linux`. Windows needs Rust MSVC, Visual Studio C++ build tools and the Windows SDK. Restore the pinned dependencies with `restore-tools.ps1` as shown in the workflow, then run `sestavit.ps1` and `portable.ps1`.
+
+## Build on macOS
 
 Use Apple Silicon, Xcode Command Line Tools, current stable Rust and the Homebrew dependencies above.
 
@@ -44,4 +50,4 @@ The build script checks the local signature and dependencies and writes `dist/To
 
 ## Credits
 
-Toolz is an independent macOS adaptation of [noqter/QUANT v1.24.1](https://github.com/noqter/QUANT/tree/4d9a823c13bc51b5db1326f2fc35e24f56b58af8). Copyright © 2026 noqter and QUANT contributors. See the [MIT license](LICENSE), [third-party notices](THIRD_PARTY.md) and [original documentation](UPSTREAM.md). The upstream Windows and Linux instructions refer to QUANT.
+Toolz is an independent desktop adaptation of [noqter/QUANT v1.24.1](https://github.com/noqter/QUANT/tree/4d9a823c13bc51b5db1326f2fc35e24f56b58af8). Copyright © 2026 noqter and QUANT contributors. See the [MIT license](LICENSE), [third-party notices](THIRD_PARTY.md) and [original documentation](UPSTREAM.md). The upstream Windows and Linux instructions refer to QUANT.
