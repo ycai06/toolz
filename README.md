@@ -14,6 +14,16 @@ Extract all of `Toolz-Windows-x64.zip` and open `Toolz.exe`. Keep the DLLs and t
 
 Extract `Toolz-Linux-x86_64.tar.gz` and run `./Toolz/toolz` on a desktop with glibc 2.35 or newer, ALSA, OpenGL and X11 or Wayland. Install FFmpeg, Node.js and yt-dlp on PATH for media and online tools. Optional AI models and ONNX Runtime are not included. Use `./Toolz/toolz --help` for CLI options.
 
+## Game clips (development builds on Windows and Linux)
+
+Open **Clipping**, check the selected display and audio, then turn clips on. New profiles default to **Only while gaming**, 30 seconds, system audio on and microphone off. Enable auto-start clips if you want Toolz to wait for a game each time it opens. Saved hotkeys and Windows capture preferences take precedence.
+
+- **Ctrl+Alt+F8** arms or disarms replay. **F8** saves the recent buffer to the output folder’s `Clips` directory and keeps replay running. Existing installs may use **Ctrl+Alt+F10**. Save before quitting the game. Unsaved history is discarded on shutdown.
+- **Windows** uses visible game windows, known game libraries and Game Bar entries. Eco replay caps the buffer at 15 FPS and 5 Mb/s by default. Choose 30 or 60 FPS for smoother clips at higher cost.
+- **Linux** game mode requires `gpu-screen-recorder` with GPU encoding. Toolz checks for native Steam games and Wine/Proton executables in Steam libraries about every two seconds. Add exact executable names separated by commas for other games. If global shortcuts are unavailable, assign `/absolute/path/to/toolz --trigger clip` to F8 in the desktop while Toolz is running. Turning off game-only mode allows continuous desktop replay, including the X11 FFmpeg fallback.
+
+Detection controls when the selected source is buffered. It can miss games or match other programs in game directories. Switching away from a game can capture other windows and system sounds. Stop clipping before accessing private content. Manual recordings run independently of game detection.
+
 ## Install on macOS
 
 1. Unzip the download and move Toolz.app to Applications.

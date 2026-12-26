@@ -19,7 +19,7 @@ jobs:
       - name: Build and test
         run: |
           ./sestavit.ps1
-          cargo test --locked --release --bin QUANT transforms
+          cargo test --locked --release --bin QUANT -- transforms game_clip_defaults game_shortcuts replay_power_profiles automatic_clips_are_independent_of_previous_pause
       - name: Verify extracted package
         run: |
           ./portable.ps1

@@ -95,7 +95,7 @@ impl Default for Options {
             name_app: false,
             cue_volume: 100,
             fullscreen_only: false,
-            games_only: false,
+            games_only: true,
             limit_minutes: 0,
             fps: 60,
             height: 0,
@@ -128,7 +128,7 @@ impl Default for Options {
             keys: [
                 "Ctrl+Alt+F9".into(),
                 "Ctrl+Alt+F8".into(),
-                "Ctrl+Alt+F10".into(),
+                "F8".into(),
                 String::new(),
                 String::new(),
             ],
@@ -194,6 +194,7 @@ struct Inner {
     ready: bool,
     recovering: bool,
     sleeping: bool,
+    game_name: Option<String>,
     clip: bool,
     saving: usize,
     saved: Option<PathBuf>,
@@ -212,6 +213,7 @@ pub struct View {
     pub ready: bool,
     pub recovering: bool,
     pub sleeping: bool,
+    pub game_name: Option<String>,
     pub stopping: bool,
     pub native: bool,
     pub buffered: usize,
@@ -266,6 +268,7 @@ impl Hub {
             ready: s.ready && (!s.replay || s.native_buffer.is_some_and(|(secs, _)| secs > 0)),
             recovering: s.recovering,
             sleeping: s.sleeping,
+            game_name: s.game_name.clone(),
             stopping: s.stopping,
             native: s.native_buffer.is_some(),
             buffered: s.native_buffer.map_or(0, |v| v.0),
@@ -631,7 +634,7 @@ impl Games {
                 .entry(pid)
                 .or_insert_with(|| image(pid).is_some_and(|p| game_path(&p, names)))
     }
-    fn running(&mut self) -> bool {
+    fn running(&mut self) -> Option<u32> {
         self.load();
         unsafe extern "system" fn collect(
             hwnd: windows_sys::Win32::Foundation::HWND,
@@ -650,7 +653,7 @@ impl Games {
         unsafe { EnumWindows(Some(collect), &mut pids as *mut _ as isize) };
         self.seen.retain(|pid, _| pids.contains(pid));
         let names = &self.names;
-        pids.iter().any(|&pid| {
+        pids.into_iter().find(|&pid| {
             *self
                 .seen
                 .entry(pid)
@@ -684,11 +687,16 @@ fn session(h: &Hub, app: &AppHandle) -> Result<()> {
         };
         if game_gate {
             if last_game.is_none_or(|t| t.elapsed() >= Duration::from_secs(2)) {
-                game = games.running();
+                let pid = games.running();
+                game = pid.is_some();
+                let name = pid.and_then(image_path).map(|path| app_label(&path).trim().to_owned());
+                h.0.lock().unwrap().game_name = name;
                 last_game = Some(Instant::now());
             }
         } else {
-            last_game = None;
+            if last_game.take().is_some() {
+                h.0.lock().unwrap().game_name = None;
+            }
         }
         if gate || slow {
             let fg = unsafe { GetForegroundWindow() };
@@ -926,6 +934,13 @@ pub fn shortcut(app: &AppHandle, event: global_hotkey::GlobalHotKeyEvent) {
     }
 }
 fn fire(app: &AppHandle, i: usize) {
+    // A bare function key still belongs to the foreground app while idle.
+    if i == 2 {
+        let state = app.hub.0.lock().unwrap();
+        if !state.replay || state.sleeping {
+            return;
+        }
+    }
     if super::clicker::ACTIVE.load(Ordering::SeqCst) && (super::clicker::stop_held() || down(0x76)) {
         return;
     }
@@ -2020,7 +2035,7 @@ mod tests {
         ] {
             assert_eq!(game_path(path, &names), game, "{path}");
         }
-        Games::default().running();
+        let _ = Games::default().running();
     }
     #[test]
     #[ignore = "Uses the GPU video processor and the Windows software encoder"]
@@ -2142,6 +2157,23 @@ mod tests {
         ] {
             assert_eq!(native::codec_id(enc), codec);
         }
+    }
+    #[test]
+    fn game_clip_defaults() {
+        let cfg = Options::default();
+        assert_eq!(profile(&cfg, false, false, false), Profile::Idle);
+        assert_eq!(profile(&cfg, false, false, true), Profile::Eco);
+        assert_eq!(profile(&cfg, true, false, false), Profile::Record);
+        assert_eq!(cfg.keys[2], "F8");
+        let chords = vec![(3, vec![119], 1), (0, vec![119], 2)];
+        for (mods, action) in [(0, 2), (4, 2), (3, 1)] {
+            assert_eq!(hit(&chords, 119, false, &mut [false; KEYS], mods, false), Some(action));
+        }
+        let old: Options = serde_json::from_str(
+            r#"{"gamesOnly":false,"keys":["Ctrl+Alt+F9","Ctrl+Alt+F8","Ctrl+Alt+F10"]}"#,
+        ).unwrap();
+        assert!(!old.games_only);
+        assert_eq!(old.keys[2], "Ctrl+Alt+F10");
     }
     #[test]
     fn game_shortcuts() {

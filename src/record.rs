@@ -690,12 +690,15 @@ impl App {
                 } else {
                     t("Připraveno", "Ready")
                 };
+                let game = v.game_name.as_deref().filter(|name| {
+                    !name.is_empty() && v.replay && v.ready && !v.sleeping && self.p.record.games_only
+                });
                 let mut replay = v.replay;
                 if setting(
                     ui,
                     &mut replay,
                     t("Klipy", "Clips"),
-                    &format!("{state} · {seconds} s"),
+                    &format!("{} · {seconds} s", game.unwrap_or(state)),
                     true,
                 ) && active
                 {
@@ -905,8 +908,8 @@ impl App {
                     hint(
                         ui,
                         t(
-                            "Klipuje, jen když běží hra (Steam, Riot, Epic, Roblox a hry z herního panelu Windows). Jinak nic nezatěžuje.",
-                            "Clips only while a game runs (Steam, Riot, Epic, Roblox and games known to the Windows Game Bar). Otherwise it uses nothing.",
+                            "Při spuštěné hře snímá vybraný zdroj i po přepnutí na plochu. Po ukončení hry zahodí neuložené klipy.",
+                            "Waits for a game, then buffers the selected source even after Alt+Tab. When the game closes, unsaved replay is discarded.",
                         ),
                     );
                 } else if c.fullscreen_only {
@@ -1658,7 +1661,7 @@ impl App {
             t("Klipy po spuštění", "Auto-start clips"),
             t(
                 "Po spuštění stačí stisknout zkratku pro uložení.",
-                "Start buffering clips when Toolz opens.",
+                "Enable clips when Toolz opens. Game-only mode waits for a game.",
             ),
             true,
         );

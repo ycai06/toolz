@@ -334,9 +334,19 @@ impl Matcher {
             return Vec::new();
         }
         let mods = self.held.iter().fold(0, |m, c| m | modifier(*c));
+        let exact = combos.iter().any(|(c, _)| c.key == code && c.mods == mods);
         combos
             .iter()
-            .filter(|(c, _)| c.key == code && c.mods == mods)
+            .filter(|(c, action)| {
+                // Keep the save key usable while sprinting or crouching. An
+                // explicit shortcut (including Ctrl+Alt+F8) always wins.
+                c.key == code
+                    && (c.mods == mods
+                        || (!exact
+                            && *action == 2
+                            && mods & c.mods == c.mods
+                            && mods & !c.mods & !(SHIFT | CTRL) == 0))
+            })
             .map(|c| c.1)
             .collect()
     }
@@ -434,6 +444,22 @@ mod tests {
         assert!(m.feed(67, 2, &combos).is_empty(), "auto-repeat");
         m.feed(42, 1, &combos);
         assert!(m.feed(67, 1, &combos).is_empty(), "extra Shift");
+    }
+
+    #[test]
+    fn clip_key_during_gameplay() {
+        let combos = [
+            (Combo::parse("F8").unwrap(), 2),
+            (Combo::parse("Ctrl+Alt+F8").unwrap(), 1),
+        ];
+        let mut state = Matcher::default();
+        state.feed(42, 1, &combos);
+        assert_eq!(state.feed(66, 1, &combos), [2]);
+        assert!(state.feed(66, 2, &combos).is_empty());
+        state.feed(42, 0, &combos);
+        state.feed(29, 1, &combos);
+        state.feed(56, 1, &combos);
+        assert_eq!(state.feed(66, 1, &combos), [1]);
     }
 
     /// The test grabs its own virtual device first, so nothing reaches the desktop.

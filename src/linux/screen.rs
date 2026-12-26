@@ -25,6 +25,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[path = "games.rs"]
+mod games;
+
+const GAME_INTERVAL: Duration = Duration::from_secs(2);
 const SEGMENT: u32 = 2;
 pub const ACTIONS: [&str; 4] = ["record", "replay", "clip", "screenshot"];
 
@@ -41,6 +45,8 @@ pub struct Settings {
     pub system: bool,
     pub mic: bool,
     pub auto_clips: bool,
+    pub games_only: bool,
+    pub extra_games: String,
     pub delay: u32,
     pub copy: bool,
     /// Recording, replay, save clip, screenshot. Same defaults as on Windows.
@@ -58,12 +64,14 @@ impl Default for Settings {
             system: true,
             mic: false,
             auto_clips: false,
+            games_only: true,
+            extra_games: String::new(),
             delay: 0,
             copy: true,
             keys: [
                 "Ctrl+Alt+F9".into(),
                 "Ctrl+Alt+F8".into(),
-                "Ctrl+Alt+F10".into(),
+                "F8".into(),
                 String::new(),
             ],
         }
@@ -136,7 +144,7 @@ fn gsr_args(s: &Settings, target: &str, replay: bool, out: &Path) -> Vec<String>
         "-ac",
         "aac",
         "-fallback-cpu-encoding",
-        "yes",
+        if replay && s.games_only { "no" } else { "yes" },
         "-c",
         "mp4",
     ]
@@ -294,6 +302,8 @@ impl Drop for Job {
 struct Status {
     recording: Option<Instant>,
     replay: Option<Instant>,
+    watching: bool,
+    game: Option<String>,
     saving: bool,
     good: bool,
     message: String,
@@ -328,12 +338,100 @@ struct Engine {
     shared: Arc<Mutex<Shared>>,
     record: Option<Job>,
     replay: Option<Job>,
+    watch: Option<GameWatch>,
+}
+
+struct GameWatch {
+    extra: String,
+    game: Option<games::Game>,
+    next: Instant,
 }
 
 impl Engine {
+    fn stop_replay(&mut self) {
+        self.watch = None;
+        if let Some(job) = self.replay.take() {
+            let _ = job.finish();
+        }
+    }
+
+    fn begin_replay(&mut self) {
+        match self.spawn(true) {
+            Ok(job) => {
+                self.replay = Some(job);
+                self.status.lock().unwrap().message.clear();
+            }
+            Err(e) => {
+                self.watch = None;
+                self.report(Err(e), "", "");
+            }
+        }
+    }
+
+    fn game_changed(&mut self, next: Option<games::Game>) {
+        let Some(watch) = self.watch.as_mut() else {
+            return;
+        };
+        if watch.game == next {
+            return;
+        }
+        watch.game = next;
+        let start = watch.game.is_some();
+        // Do not carry the desktop or the previous game's frames into a new session.
+        if let Some(job) = self.replay.take() {
+            let _ = job.finish();
+        }
+        if start {
+            self.begin_replay();
+        }
+        self.publish();
+    }
+
+    fn check_game(&mut self) {
+        if let Some(watch) = self.watch.as_mut()
+            && Instant::now() >= watch.next
+        {
+            let game = games::running(watch.game.as_ref(), &watch.extra);
+            watch.next = Instant::now() + GAME_INTERVAL;
+            self.game_changed(game);
+        }
+    }
+
+    fn toggle_replay(&mut self) {
+        if self.watch.is_some() || self.replay.is_some() {
+            self.stop_replay();
+            return;
+        }
+        let shared = self.shared.lock().unwrap().clone();
+        if !shared.settings.games_only {
+            self.begin_replay();
+            return;
+        }
+        if backend() != Some(Backend::Gsr) {
+            self.report(
+                Err(tr(
+                    shared.en,
+                    "Pro herní klipy nainstaluj gpu-screen-recorder.",
+                    "Game clips need gpu-screen-recorder. Install it and turn clips on again.",
+                )
+                .into()),
+                "",
+                "",
+            );
+            return;
+        }
+        self.status.lock().unwrap().message.clear();
+        self.watch = Some(GameWatch {
+            extra: shared.settings.extra_games,
+            game: None,
+            next: Instant::now(),
+        });
+        self.check_game();
+    }
+
     fn spawn(&self, replay: bool) -> Result<Job> {
         let Shared {
-            settings: s,
+            settings: mut s,
             folder,
             en,
         } = self.shared.lock().unwrap().clone();
@@ -342,6 +440,13 @@ impl Engine {
             "Nainstaluj gpu-screen-recorder. Bez něj funguje nahrávání jen v X11 s FFmpeg.",
             "Install gpu-screen-recorder. Without it recording only works on X11 with FFmpeg.",
         ))?;
+        if replay {
+            // Use the mode selected at arming, even if settings are edited mid-session.
+            s.games_only = self.watch.is_some();
+        }
+        if replay && s.games_only && backend != Backend::Gsr {
+            return Err("Game clips require gpu-screen-recorder".into());
+        }
         let mut dir = None;
         let out = if !replay {
             output(&folder, "Recordings", "Recording", "mp4")?
@@ -430,7 +535,7 @@ impl Engine {
                 s.saved = Some(path);
             }
             Err(e) => {
-                notify("QUANT", &e);
+                notify("Toolz", &e);
                 s.message = e;
             }
         }
@@ -456,20 +561,7 @@ impl Engine {
                     }
                 }
             }
-            1 => {
-                if let Some(job) = self.replay.take() {
-                    // The replay buffer is discarded, there is no file to wait for.
-                    let _ = job.finish();
-                } else {
-                    match self.spawn(true) {
-                        Ok(job) => {
-                            self.replay = Some(job);
-                            self.status.lock().unwrap().message.clear();
-                        }
-                        Err(e) => self.report(Err(e), "", ""),
-                    }
-                }
-            }
+            1 => self.toggle_replay(),
             2 => match &self.replay {
                 Some(job) if job.backend == Backend::Gsr => job.signal(libc::SIGUSR1),
                 Some(job) => {
@@ -477,6 +569,7 @@ impl Engine {
                     let result = join(job.dir.as_ref().unwrap().path(), &s);
                     self.report(result, "Klip uložen", "Clip saved");
                 }
+                None if self.watch.is_some() => {}
                 None => {
                     let en = self.shared.lock().unwrap().en;
                     let text = tr(en, "Nejdřív zapni klipy.", "Turn clips on first.");
@@ -502,6 +595,12 @@ impl Engine {
         let mut s = self.status.lock().unwrap();
         s.recording = self.record.as_ref().map(|j| j.since);
         s.replay = self.replay.as_ref().map(|j| j.since);
+        s.watching = self.watch.is_some();
+        s.game = self
+            .watch
+            .as_ref()
+            .and_then(|w| w.game.as_ref())
+            .map(|g| g.name.clone());
         drop(s);
         self.ctx.request_repaint();
     }
@@ -520,6 +619,10 @@ impl Engine {
                 // Give the log reader a moment to see the last line.
                 thread::sleep(Duration::from_millis(60));
                 let message = slot.take().unwrap().last_error();
+                if replay {
+                    // Never loop on encoder failure or a dismissed portal prompt.
+                    self.watch = None;
+                }
                 self.report(Err(message), "", "");
                 self.publish();
             }
@@ -528,7 +631,14 @@ impl Engine {
 
     fn run(mut self, rx: mpsc::Receiver<Order>) {
         loop {
-            match rx.recv_timeout(Duration::from_millis(400)) {
+            let order = if self.record.is_some() || self.replay.is_some() {
+                rx.recv_timeout(Duration::from_millis(400))
+            } else if let Some(watch) = &self.watch {
+                rx.recv_timeout(watch.next.saturating_duration_since(Instant::now()))
+            } else {
+                rx.recv().map_err(|_| mpsc::RecvTimeoutError::Disconnected)
+            };
+            match order {
                 Ok(Order::Do(a)) => self.act(a),
                 Ok(Order::Saved(path)) => {
                     let folder = self.shared.lock().unwrap().folder.clone();
@@ -550,6 +660,7 @@ impl Engine {
                 Err(_) => return,
             }
             self.check();
+            self.check_game();
         }
     }
 }
@@ -608,7 +719,7 @@ fn notify(title: &str, text: &str) {
                 Some("org.freedesktop.Notifications"),
                 "Notify",
                 &(
-                    "QUANT",
+                    "Toolz",
                     0u32,
                     "camera-video",
                     title,
@@ -633,7 +744,7 @@ pub fn trigger(action: &str) -> Result<()> {
     if !ACTIONS.contains(&action) {
         return Err(format!("Actions: {}", ACTIONS.join(", ")));
     }
-    let mut s = UnixStream::connect(socket()).map_err(|_| "QUANT is not running")?;
+    let mut s = UnixStream::connect(socket()).map_err(|_| "Toolz is not running")?;
     s.write_all(action.as_bytes()).map_err(err)
 }
 fn serve(tx: mpsc::Sender<Order>) {
@@ -680,6 +791,7 @@ impl Hub {
             shared: shared.clone(),
             record: None,
             replay: None,
+            watch: None,
         };
         thread::spawn(move || engine.run(rx));
         if !cfg!(test) {
@@ -703,11 +815,13 @@ impl Hub {
         if self.tx.send(Order::Quit(tx)).is_ok() {
             let _ = rx.recv_timeout(Duration::from_secs(25));
         }
-        let _ = fs::remove_file(socket());
+        if !cfg!(test) {
+            let _ = fs::remove_file(socket());
+        }
     }
 
     /// Hand the current preferences to the recorder thread and shortcuts.
-    pub fn sync(&mut self, ctx: &Context, s: &Settings, folder: &Path, en: bool) {
+    pub fn sync(&mut self, _ctx: &Context, s: &Settings, folder: &Path, en: bool) {
         {
             let mut now = self.shared.lock().unwrap();
             if now.settings != *s || now.folder != folder || now.en != en {
@@ -726,21 +840,16 @@ impl Hub {
                 .filter_map(|(i, k)| Some((input::Combo::parse(k)?, i)))
                 .collect::<Vec<_>>();
             let tx = self.tx.clone();
+            let status = self.status.clone();
             self.keys = Some((
                 s.keys.clone(),
                 input::watch(combos, move |i| {
-                    let _ = tx.send(Order::Do(i));
+                    if i != 2 || status.lock().unwrap().replay.is_some() {
+                        let _ = tx.send(Order::Do(i));
+                    }
                 }),
             ));
         }
-        if self.busy() {
-            ctx.request_repaint_after(Duration::from_millis(500));
-        }
-    }
-
-    fn busy(&self) -> bool {
-        let s = self.status.lock().unwrap();
-        s.recording.is_some() || s.replay.is_some()
     }
 
     fn feedback(&mut self, ui: &mut Ui) {
@@ -777,7 +886,7 @@ impl Hub {
             ui.colored_label(
                 MUTED,
                 format!(
-                    "{} quant-linux --trigger {}",
+                    "{} toolz --trigger {}",
                     tr(
                         en,
                         "Zkratky potřebují skupinu „input“. Nebo si v nastavení plochy přiřaď příkaz:",
@@ -803,7 +912,8 @@ impl Hub {
         } else {
             status.recording
         };
-        let label = match (clips, running.is_some()) {
+        let armed = clips && status.watching;
+        let label = match (clips, running.is_some() || armed) {
             (false, false) => t("● Nahrávat", "● Record"),
             (false, true) => t("■ Zastavit a uložit", "■ Stop and save"),
             (true, false) => t("Zapnout klipy", "Turn clips on"),
@@ -827,6 +937,7 @@ impl Hub {
                 .inner
                 .clicked()
             {
+                self.shared.lock().unwrap().settings = s.clone();
                 let _ = self.tx.send(Order::Do(clips as usize));
             }
             if clips
@@ -847,14 +958,37 @@ impl Hub {
             }
             if let Some(since) = running {
                 ui.colored_label(ACCENT, clock(since));
+                ui.ctx().request_repaint_after(Duration::from_secs(1));
             }
         });
+        if clips {
+            if armed {
+                if let Some(game) = &status.game {
+                    ui.label(format!("{} · {game}", t("Ukládání do paměti", "Buffering")));
+                } else {
+                    ui.label(t("Čeká na hru", "Waiting for a game"));
+                }
+            }
+            ui.add_enabled_ui(!armed && running.is_none(), |ui| {
+                ui.checkbox(&mut s.games_only, t("Jen při hraní", "Only while gaming"));
+                if s.games_only {
+                    ui.label(t(
+                        "Steam a Proton. Snímá vybranou obrazovku i po přepnutí okna. Ukončení hry smaže neuloženou historii.",
+                        "Steam and Proton detection. The selected screen stays visible in clips after Alt+Tab. Exiting the game clears unsaved history.",
+                    ));
+                    ui.add(TextEdit::singleline(&mut s.extra_games)
+                        .hint_text(t("Další hry: game.exe, hra", "Other executables: game.exe, mygame"))
+                        .desired_width(320.));
+                }
+            });
+        }
         self.feedback(ui);
         ui.add_space(10.);
         if self.targets.is_none() {
             self.targets = Some(if cfg!(test) { Vec::new() } else { targets() });
         }
-        ui.add_enabled_ui(running.is_none(), |ui| {
+        let editable = running.is_none() && !status.watching && status.replay.is_none();
+        ui.add_enabled_ui(editable, |ui| {
             eframe::egui::Grid::new("capture-options")
                 .num_columns(2)
                 .spacing([18., 8.])
@@ -937,8 +1071,8 @@ impl Hub {
             ui.checkbox(
                 &mut s.auto_clips,
                 t(
-                    "Zapnout klipy při startu QUANT",
-                    "Turn clips on when QUANT starts",
+                    "Zapnout klipy při startu Toolz",
+                    "Turn clips on when Toolz starts",
                 ),
             );
             self.shortcut(
@@ -1207,6 +1341,94 @@ mod tests {
     use super::*;
 
     #[test]
+    fn clip_defaults_and_legacy_keys() {
+        let s = Settings::default();
+        assert!(s.games_only && !s.auto_clips);
+        assert_eq!(s.keys[2], "F8");
+        let old: Settings =
+            serde_json::from_str(r#"{"keys":["Ctrl+Alt+F9","Ctrl+Alt+F8","Ctrl+Alt+F10",""]}"#)
+                .unwrap();
+        assert_eq!(old.keys[2], "Ctrl+Alt+F10");
+        assert!(old.games_only);
+        let args = |replay| gsr_args(&s, "DP-1", replay, Path::new("/tmp")).join(" ");
+        assert!(args(true).contains("-fallback-cpu-encoding no"));
+        assert!(args(false).contains("-fallback-cpu-encoding yes"));
+    }
+
+    // Run in a child with a private PATH so neither a display nor audio is ever captured.
+    #[test]
+    fn game_replay_lifecycle() {
+        use std::os::unix::fs::PermissionsExt;
+        if std::env::var_os("TOOLZ_MOCK_REPLAY").is_none() {
+            let d = tempfile::tempdir().unwrap();
+            let gsr = d.path().join("gpu-screen-recorder");
+            fs::write(
+                &gsr,
+                r#"#!/bin/sh
+if [ "$1" = --list-capture-options ]; then echo 'DP-1|1920x1080'; exit; fi
+for path do :; done
+trap 'echo clip > "$path/test.mp4"; echo "$path/test.mp4"' USR1
+trap 'echo stopped > stopped; exit 0' INT
+echo "$$" > started
+while :; do /bin/sleep 0.05; done
+"#,
+            )
+            .unwrap();
+            fs::set_permissions(&gsr, fs::Permissions::from_mode(0o700)).unwrap();
+            fs::copy("/bin/sh", d.path().join("toolz-test-game")).unwrap();
+            let result = Command::new(std::env::current_exe().unwrap())
+                .args(["game_replay_lifecycle", "--nocapture"])
+                .current_dir(d.path())
+                .env("TOOLZ_MOCK_REPLAY", "1")
+                .env("PATH", d.path())
+                .env("XDG_RUNTIME_DIR", d.path())
+                .env("XDG_DATA_HOME", d.path())
+                .output()
+                .unwrap();
+            assert!(
+                result.status.success(),
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            assert!(d.path().join("stopped").exists());
+            return;
+        }
+        assert_eq!(
+            engine::tool("gpu-screen-recorder"),
+            Path::new("gpu-screen-recorder")
+        );
+        let root = std::env::current_dir().unwrap();
+        assert_eq!(std::env::var_os("PATH").unwrap(), root.as_os_str());
+        let settings = Settings {
+            extra_games: "toolz-test-game".into(),
+            ..Default::default()
+        };
+        let h = hub(&root, &settings);
+        h.tx.send(Order::Do(1)).unwrap();
+        wait(&h, "waiting", |s| s.watching && s.replay.is_none());
+        assert!(!root.join("started").exists());
+        let mut game = Command::new("./toolz-test-game")
+            .args(["-c", "read stop"])
+            .stdin(Stdio::piped())
+            .spawn()
+            .unwrap();
+        wait(&h, "buffering", |s| {
+            s.replay.is_some() && root.join("started").exists()
+        });
+        h.tx.send(Order::Do(2)).unwrap();
+        let saved = wait(&h, "saved", |s| s.saved.is_some());
+        assert!(saved.replay.is_some());
+        assert_eq!(fs::read_to_string(saved.saved.unwrap()).unwrap(), "clip\n");
+        game.kill().unwrap();
+        game.wait().unwrap();
+        wait(&h, "idle again", |s| s.watching && s.replay.is_none());
+        assert!(root.join("stopped").exists());
+        h.tx.send(Order::Do(1)).unwrap();
+        wait(&h, "disabled", |s| !s.watching);
+        h.quit();
+    }
+
+    #[test]
     fn lists_monitors_without_cameras() {
         let list = parse_targets("DP-2|1920x1080\nregion\n/dev/video0|640x480@30hz|yuyv\nportal\n");
         assert_eq!(
@@ -1282,6 +1504,7 @@ mod tests {
         let s = Settings {
             fps: 30,
             seconds: 5,
+            games_only: false,
             system: std::env::var("QUANT_TEST_AUDIO").as_deref() != Ok("0"),
             ..Default::default()
         };
