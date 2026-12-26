@@ -1,0 +1,58 @@
+name: Desktop packages
+on:
+  push:
+    branches: [desktop-release]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restore pinned runtime files
+        run: |
+          curl.exe -fL --retry 3 https://github.com/noqter/QUANT/releases/download/v1.24.1/QUANT-1.24.1-Windows-x64.zip -o runtime.zip
+          ./restore-tools.ps1 runtime.zip
+      - name: Build and test
+        run: |
+          ./sestavit.ps1
+          cargo test --locked --release --bin QUANT transforms
+      - name: Verify extracted package
+        run: |
+          ./portable.ps1
+          Expand-Archive dist/Toolz-Windows-x64.zip verified
+          $p = Start-Process ./verified/Toolz/Toolz.exe -ArgumentList '--check-package' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Package check failed $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/Toolz-Windows-x64.zip
+          if-no-files-found: error
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev fonts-dejavu-core
+      - run: cargo build --release --locked --bin quant-linux
+      - run: cargo test --release --locked --bin quant-linux
+      - name: Package and verify
+        run: |
+          mkdir Toolz
+          cp README.md LICENSE THIRD_PARTY.md Toolz/
+          install -m755 target/release/quant-linux Toolz/toolz
+          tar czf Toolz-Linux-x86_64.tar.gz Toolz
+          mkdir verified
+          tar xzf Toolz-Linux-x86_64.tar.gz -C verified
+          cd verified
+          ./Toolz/toolz --version
+          test "$(./Toolz/toolz --run lines $'b\na\nb' UniqueSort)" = $'a\nb'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: Toolz-Linux-x86_64.tar.gz
+          if-no-files-found: error

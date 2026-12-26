@@ -150,7 +150,7 @@ fn user_folder(desktop: bool) -> PathBuf {
     })
 }
 fn dir() -> PathBuf {
-    PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("QUANT")
+    PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("Toolz")
 }
 fn write(name: &str, value: &impl Serialize) -> Result<()> {
     write_to(&dir(), name, value)
@@ -160,29 +160,6 @@ fn write_to(d: &Path, name: &str, value: &impl Serialize) -> Result<()> {
     let tmp = d.join(format!("{name}.new"));
     fs::write(&tmp, serde_json::to_vec_pretty(value).map_err(err)?).map_err(err)?;
     fs::rename(tmp, d.join(format!("{name}.json"))).map_err(err)
-}
-// One-time import for existing installations. Never overwrite an existing profile.
-fn import_legacy() {
-    let root = dir();
-    let old = root.with_file_name("Quiver");
-    if root.join("preferences.json").exists() || !old.join("preferences.json").is_file() {
-        return;
-    }
-    if fs::create_dir_all(&root).is_err() {
-        return;
-    }
-    for name in [
-        "sorter-history.json",
-        "intent.json",
-        "mobile-cert.pem",
-        "mobile-key.pem",
-        "preferences.json",
-    ] {
-        let target = root.join(name);
-        if !target.exists() && old.join(name).is_file() {
-            let _ = fs::copy(old.join(name), target);
-        }
-    }
 }
 fn read<T: serde::de::DeserializeOwned + Default>(name: &str) -> T {
     let path = dir().join(format!("{name}.json"));
@@ -306,7 +283,7 @@ fn tray(a: &AppHandle, en: bool) -> Result<tray_icon::TrayIcon> {
     }));
     let icon = logo();
     TrayIconBuilder::new()
-        .with_tooltip("QUANT")
+        .with_tooltip("Toolz")
         .with_menu(Box::new(menu))
         .with_menu_on_left_click(false)
         .with_icon(tray_icon::Icon::from_rgba(icon.rgba, icon.width, icon.height).map_err(err)?)
@@ -333,7 +310,6 @@ struct Prefs {
     pinned: bool,
     toured: bool,
     greeting: bool,
-    check_updates: bool,
     show_record: bool,
     show_clips: bool,
     favs: HashSet<String>,
@@ -359,7 +335,7 @@ struct Prefs {
     limit: limiter::Settings,
     look: look::Settings,
     shot: shot::Settings,
-    /// The version that last ran, to say once that QUANT was updated.
+    /// The version that last ran, to say once that Toolz was updated.
     seen: String,
 }
 impl Default for Prefs {
@@ -372,12 +348,11 @@ impl Default for Prefs {
             .ok()
             .and_then(|b| serde_json::from_slice::<PathBuf>(&b).ok())
             .filter(|p| p.is_absolute() && p.is_dir())
-            .unwrap_or_else(|| user_folder(false).join("QUANT"));
+            .unwrap_or_else(|| user_folder(false).join("Toolz"));
         Self {
-            en: false,
+            en: true,
             compact: true,
             free_size: true,
-            check_updates: true,
             pinned: false,
             toured: true,
             greeting: true,
@@ -388,7 +363,7 @@ impl Default for Prefs {
             notes: Default::default(),
             options: Default::default(),
             record: Default::default(),
-            resume: [false, true],
+            resume: [false, false],
             reveal_result: false,
             positions: [None, None],
             size: [980., 660.],
@@ -841,7 +816,7 @@ impl eframe::App for App {
                 || self.narration.recording()
                 || self.sorter.working();
             self.updates
-                .tick(ctx, self.p.en, self.p.check_updates, busy);
+                .tick(ctx, self.p.en, false, busy);
             if self.updates.installing {
                 self.a.quit.store(true, SeqCst);
                 ctx.send_viewport_cmd(ViewportCommand::Close);
@@ -871,23 +846,23 @@ impl eframe::App for App {
 fn autostart_launch() -> bool {
     std::env::args_os().any(|a| a == "--autostart")
 }
-// Windows starts QUANT with a visible welcome window unless it was turned off.
+// Windows starts Toolz with a visible welcome window unless it was turned off.
 fn hello_launch(p: &Prefs) -> bool {
     autostart_launch() && p.greeting && !std::env::args_os().any(|a| a == "--updated")
 }
 // An older copy, such as a portable or build folder, may own the startup
-// entry. The installed QUANT takes it over so Windows starts the current version.
+// entry. The installed Toolz takes it over so Windows starts the current version.
 fn claim_autostart() -> bool {
-    let Some(command) = system::autostart("QUANT") else {
+    let Some(command) = system::autostart("Toolz") else {
         return false;
     };
     let (Ok(exe), Some(local)) = (std::env::current_exe(), std::env::var_os("LOCALAPPDATA")) else {
         return true;
     };
-    let installed = PathBuf::from(local).join(r"Programs\QUANT\QUANT.exe");
+    let installed = PathBuf::from(local).join(r"Programs\Toolz\Toolz.exe");
     let own = exe.to_string_lossy().to_lowercase();
     if own == installed.to_string_lossy().to_lowercase() && !command.to_lowercase().contains(&own) {
-        let _ = system::set_autostart("QUANT", Some(&format!(r#""{}" --autostart"#, exe.display())));
+        let _ = system::set_autostart("Toolz", Some(&format!(r#""{}" --autostart"#, exe.display())));
     }
     true
 }
@@ -945,7 +920,7 @@ fn main() -> eframe::Result {
     if std::env::args_os().any(|a| a == "--check-package") {
         std::process::exit(if check_bundle() { 0 } else { 2 });
     }
-    let title = "QUANT";
+    let title = "Toolz";
     let wide: Vec<_> = title.encode_utf16().chain([0]).collect();
     unsafe {
         let mut h = FindWindowW(std::ptr::null(), wide.as_ptr());
@@ -972,7 +947,6 @@ fn main() -> eframe::Result {
             return Ok(());
         }
     }
-    import_legacy();
     updates::clear_staged();
     let mut p: Prefs = read("preferences");
     if !dir().join("preferences.json").exists() || std::env::args_os().any(|a| a == "--first-run") {

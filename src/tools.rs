@@ -79,46 +79,6 @@ fn lum(col: [u8; 3]) -> f32 {
         })
         .sum()
 }
-/// Changes only the whitespace of valid JSON, so key order and long numbers stay as written.
-fn format_json(s: &str, pretty: bool) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut depth = 0usize;
-    let (mut text, mut escaped) = (false, false);
-    let line = |out: &mut String, depth: usize| {
-        if pretty {
-            out.push('\n');
-            out.extend(std::iter::repeat_n("  ", depth));
-        }
-    };
-    for c in s.chars() {
-        if text {
-            out.push(c);
-            text = escaped || c != '"';
-            escaped = !escaped && c == '\\';
-            continue;
-        }
-        if c.is_ascii_whitespace() {
-            continue;
-        }
-        if matches!(c, '}' | ']') {
-            depth = depth.saturating_sub(1);
-            if !out.ends_with(['{', '[']) {
-                line(&mut out, depth);
-            }
-        } else if out.ends_with(['{', '[']) {
-            line(&mut out, depth);
-        }
-        out.push(c);
-        match c {
-            '"' => text = true,
-            '{' | '[' => depth += 1,
-            ',' => line(&mut out, depth),
-            ':' if pretty => out.push(' '),
-            _ => {}
-        }
-    }
-    out
-}
 fn transform(id: &str, s: &str, m: &str, n: f64, en: bool) -> Option<String> {
     let mut lines: Vec<_> = s.lines().map(str::trim).filter(|s| !s.is_empty()).collect();
     let value = || {
@@ -172,18 +132,10 @@ fn transform(id: &str, s: &str, m: &str, n: f64, en: bool) -> Option<String> {
                     .collect()
             }
         },
-        "lines" => {
-            if m == "Unique" {
-                let mut seen = HashSet::new();
-                lines.retain(|v| seen.insert(*v))
-            } else if m == "Sort" {
-                lines.sort()
-            }
-            lines.join("\n")
-        }
+        "lines" => quant::text_tools::clean_lines(s, m),
         "json" => {
             serde_json::from_str::<serde::de::IgnoredAny>(s).ok()?;
-            format_json(s, m != "Minify")
+            quant::text_tools::format_json(s, m != "Minify")
         }
         "b64" => {
             if m == "Decode" {
@@ -375,7 +327,7 @@ fn quick(ui: &mut Ui, id: &str, f: &mut Form, en: bool) {
     let modes = match id {
         "case" => "ABC abc Abc",
         "json" => "Pretty Minify",
-        "lines" => "Unique Trim Sort",
+        "lines" => "Unique Trim Sort UniqueSort Duplicates Descending Reverse",
         "units" => "MB B KB GB TB",
         "b64" | "urlencode" => "Encode Decode",
         "password" => "ABC123! ABC123",
@@ -392,6 +344,10 @@ fn quick(ui: &mut Ui, id: &str, f: &mut Form, en: bool) {
                     "Minify" => tr(en, "Zhustit", "Minify"),
                     "Unique" => tr(en, "Bez duplicit", "Unique"),
                     "Trim" => tr(en, "Oříznout", "Trim"),
+                    "UniqueSort" => tr(en, "Seřadit bez duplicit", "Sort and deduplicate"),
+                    "Duplicates" => tr(en, "Pouze duplicity", "Duplicates only"),
+                    "Descending" => tr(en, "Seřadit sestupně", "Sort descending"),
+                    "Reverse" => tr(en, "Obrátit pořadí", "Reverse order"),
                     "Sort" => tr(en, "Seřadit", "Sort"),
                     "Encode" => tr(en, "Zakódovat", "Encode"),
                     "Decode" => tr(en, "Dekódovat", "Decode"),
@@ -537,6 +493,13 @@ fn quick(ui: &mut Ui, id: &str, f: &mut Form, en: bool) {
             f.output = result;
         } else {
             f.output.clear();
+            if id == "json" && let Err(e) = serde_json::from_str::<serde::de::IgnoredAny>(&f.input) {
+                ui.colored_label(RED, if en {
+                    format!("Invalid JSON: {e}")
+                } else {
+                    format!("Neplatný JSON (řádek {}, sloupec {}).", e.line(), e.column())
+                });
+            } else {
             ui.colored_label(
                 RED,
                 match id {
@@ -552,6 +515,7 @@ fn quick(ui: &mut Ui, id: &str, f: &mut Form, en: bool) {
                     _ => tr(en, "Zkontroluj vstup.", "Check the input."),
                 },
             );
+            }
         }
     }
     if generate && f.output.is_empty() {

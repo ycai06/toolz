@@ -1,10 +1,18 @@
-# Toolz for macOS
+# Toolz
 
-Toolz combines media conversion, image editing, text utilities and local file transfers in one Apple Silicon app.
+Toolz combines media conversion, image editing, text utilities and local file transfers on macOS, Linux and Windows.
 
-[Download Toolz for Apple Silicon](https://github.com/ycai06/toolz/releases/latest/download/Toolz-macOS.zip) · [Releases](https://github.com/ycai06/toolz/releases)
+[Download Toolz for Apple Silicon](https://github.com/ycai06/toolz/releases/download/v1.24.1/Toolz-macOS.zip) · [Releases](https://github.com/ycai06/toolz/releases)
 
-## Install
+## Windows x64
+
+Extract all of `Toolz-Windows-x64.zip` and open `Toolz.exe`. Keep the DLLs and tools folder beside it. This portable build is unsigned. Settings live in `%APPDATA%\Toolz`. Clip buffering is opt-in. Use the tray menu to quit.
+
+## Linux x86-64
+
+Extract `Toolz-Linux-x86_64.tar.gz` and run `./Toolz/toolz` on a desktop with glibc 2.35 or newer, ALSA, OpenGL and X11 or Wayland. Install FFmpeg, Node.js and yt-dlp on PATH for media and online tools. Optional AI models and ONNX Runtime are not included. Use `./Toolz/toolz --help` for CLI options.
+
+## Install on macOS
 
 1. Unzip the download and move Toolz.app to Applications.
 2. Install the external media and online tools with Homebrew using `brew install ffmpeg node yt-dlp`.

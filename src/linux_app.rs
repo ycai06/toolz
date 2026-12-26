@@ -491,7 +491,7 @@ const URL_CHARS: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMER
 
 fn transform(id: &str, s: &str, m: &str, n: f64, en: bool) -> Result<String> {
     if id == "json" {
-        let data = serde_json::from_str::<serde_json::Value>(s).map_err(|e| {
+        serde_json::from_str::<serde::de::IgnoredAny>(s).map_err(|e| {
             if en {
                 format!("Invalid JSON: {e}")
             } else {
@@ -502,11 +502,7 @@ fn transform(id: &str, s: &str, m: &str, n: f64, en: bool) -> Result<String> {
                 )
             }
         })?;
-        return if m == "Minify" {
-            Ok(data.to_string())
-        } else {
-            serde_json::to_string_pretty(&data).map_err(engine::err)
-        };
+        return Ok(quant::text_tools::format_json(s, m != "Minify"));
     }
     transform_text(id, s, m, n, en).ok_or_else(|| {
         match id {
@@ -575,33 +571,7 @@ fn transform_text(id: &str, s: &str, m: &str, n: f64, en: bool) -> Option<String
                     .collect()
             }
         },
-        "lines" => {
-            let mut lines = cleaned();
-            match m {
-                "Unique" | "UniqueSort" => {
-                    let mut seen = HashSet::new();
-                    lines.retain(|v| seen.insert(*v));
-                    if m == "UniqueSort" {
-                        lines.sort_unstable();
-                    }
-                }
-                "Duplicates" => {
-                    let mut seen = HashSet::new();
-                    let mut repeated = HashSet::new();
-                    for &line in &lines {
-                        if !seen.insert(line) {
-                            repeated.insert(line);
-                        }
-                    }
-                    lines.retain(|line| repeated.remove(line));
-                }
-                "Sort" => lines.sort_unstable(),
-                "Descending" => lines.sort_unstable_by(|a, b| b.cmp(a)),
-                "Reverse" => lines.reverse(),
-                _ => {}
-            }
-            lines.join("\n")
-        }
+        "lines" => quant::text_tools::clean_lines(s, m),
         "b64" => {
             if m == "Decode" {
                 String::from_utf8(STANDARD.decode(s.trim()).ok()?).ok()?

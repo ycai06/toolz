@@ -649,11 +649,11 @@ fn navigation_without_window() {
     assert_eq!(a.page, "tools");
     click(&mut a, 52., 219.);
     assert_eq!(a.page, "settings");
-    assert!(a.p.resume[1]);
-    click(&mut a, 446., 263.);
     assert!(!a.p.resume[1]);
-    click(&mut a, 202., 263.);
+    click(&mut a, 446., 263.);
     assert!(a.p.resume[1]);
+    click(&mut a, 202., 263.);
+    assert!(!a.p.resume[1]);
     a.page = "clipping".into();
     frame(&mut a, None);
     click(&mut a, 420., 60.);

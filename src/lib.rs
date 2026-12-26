@@ -1,3 +1,4 @@
+pub mod text_tools;
 pub mod workshop;
 mod split;
 pub mod document;
