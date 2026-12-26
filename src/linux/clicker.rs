@@ -4,7 +4,7 @@ use super::{ACCENT, MUTED, RED, input, tr, vision};
 use eframe::egui::{
     Align2, Button, Color32, Context, DragValue, FontId, RichText, ScrollArea, Sense, Ui, vec2,
 };
-use quant::engine::Result;
+use toolz::engine::Result;
 use serde::{Deserialize, Serialize};
 use std::{
     sync::{
@@ -438,8 +438,8 @@ impl Panel {
 pub fn setup_hint(ui: &mut Ui, en: bool) {
     ui.label(tr(
         en,
-        "QUANT potřebuje přístup k vstupním zařízením. Spusť tento příkaz a znovu se přihlas:",
-        "QUANT needs access to input devices. Run this command, then sign out and back in:",
+        "Toolz potřebuje přístup k vstupním zařízením. Spusť tento příkaz a znovu se přihlas:",
+        "Toolz needs access to input devices. Run this command, then sign out and back in:",
     ));
     ui.add(eframe::egui::Label::new(RichText::new(input::SETUP).monospace().size(11.)).wrap());
     if ui

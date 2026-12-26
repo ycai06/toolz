@@ -1,5 +1,5 @@
 // Fail closed for Linux virtual devices. The catalog excludes their tools.
-use quant::engine::Result;
+use toolz::engine::Result;
 pub const SETUP: &str = "Virtual input is unavailable on macOS.";
 pub const BTN_LEFT: u16 = 0;
 pub const BTN_RIGHT: u16 = 1;

@@ -54,7 +54,7 @@ pub fn convert(job: &Job, dir: &Path, stem: &str, cancel: &AtomicBool) -> Result
     {
         return Err("Neplatný formát.".into());
     }
-    let dest = dir.join(format!("{stem} - QUANT.{ext}"));
+    let dest = dir.join(format!("{stem} - Toolz.{ext}"));
     let mut c = Command::new(tool("ffmpeg.exe"));
     c.args([
         "-nostdin",
@@ -293,7 +293,7 @@ mod tests {
             .unwrap();
         for (kind, list) in [("video", VIDEO), ("audio", AUDIO), ("image", IMAGE)] {
             for ext in list.iter().filter(|e| **e != "pdf") {
-                let file = d.path().join(format!("photo - QUANT.{ext}"));
+                let file = d.path().join(format!("photo - Toolz.{ext}"));
                 if kind == "image" {
                     let job = Job {
                         kind: "mega".into(),

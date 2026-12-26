@@ -1,6 +1,6 @@
 //! Window sizes of both layouts and the edges that change them.
 //!
-//! QUANT draws its own frame, so Windows finds no border to grab. The hook below
+//! Toolz draws its own frame, so Windows finds no border to grab. The hook below
 //! reports one. Windows then runs the resize itself, with its own cursors, limits
 //! and snapping, and every step is drawn before the next one starts.
 use super::*;

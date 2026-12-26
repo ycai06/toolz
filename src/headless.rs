@@ -183,7 +183,7 @@ fn preview() {
             }
         };
         // "820x480" renders that size in the mode it belongs to.
-        let size = match std::env::var("QUANT_PREVIEW_SIZE") {
+        let size = match std::env::var("TOOLZ_PREVIEW_SIZE") {
             Ok(s) => {
                 let (w, h) = s.split_once('x').unwrap();
                 let s = vec2(w.parse().unwrap(), h.parse().unwrap());
@@ -301,11 +301,11 @@ fn preview() {
             ("guide3", 0),
             ("recording_status", 0),
         ] {
-            if let Ok(filter) = std::env::var("QUANT_PREVIEWS")
+            if let Ok(filter) = std::env::var("TOOLZ_PREVIEWS")
                 && !filter.split(',').any(|item| item == name) {
                 continue;
             }
-            if name != "tools" && std::env::var_os("QUANT_MENU_ONLY").is_some() {
+            if name != "tools" && std::env::var_os("TOOLZ_MENU_ONLY").is_some() {
                 continue;
             }
             a.guide = Default::default();
@@ -1039,7 +1039,7 @@ fn public_report_uses_only_the_selected_draft() {
             OutputCommand::OpenUrl(open) => Some(&open.url),
             _ => None,
         }).expect("GitHub draft");
-        assert!(link.starts_with("https://github.com/noqter/QUANT/issues/new?"));
+        assert!(link.starts_with("https://github.com/ycai06/toolz/issues/new?"));
         assert!(link.contains("GPU_TEST") && link.contains("capture"));
         assert!(!link.contains("PRIVATE_NOTE"));
         assert_eq!(a.p.notes["capture"], "PRIVATE_NOTE");
@@ -1775,7 +1775,7 @@ fn native_tray_resize() {
         ..Default::default()
     };
     eframe::run_native(
-        "QUANT resize check",
+        "Toolz resize check",
         opts,
         Box::new(|cc| {
             let mut app = mock();
@@ -1952,7 +1952,7 @@ fn native_live_resize() {
             ..Default::default()
         };
         eframe::run_native(
-            "QUANT live resize check",
+            "Toolz live resize check",
             opts,
             Box::new(move |cc| {
                 let mut app = mock();
@@ -2016,7 +2016,7 @@ fn popup_fit_and_dismissal() {
             };
             let ctx = a.a.ctx.clone();
             let mut tex = HashMap::new();
-            let path = std::env::var_os("QUANT_POPUP_RENDER");
+            let path = std::env::var_os("TOOLZ_POPUP_RENDER");
             let mut frame = |app: &mut App, events: Vec<E>, save: bool| {
                 let out = ctx.run(
                     RawInput {
@@ -2171,7 +2171,7 @@ fn activity_never_moves_the_brand() {
                 .shapes
                 .iter()
                 .find_map(|op| match &op.shape {
-                    Shape::Text(line) if line.galley.text() == "QUANT" => Some(line.pos),
+                    Shape::Text(line) if line.galley.text() == "Toolz" => Some(line.pos),
                     _ => None,
                 })
                 .unwrap();
@@ -2287,7 +2287,7 @@ fn motion_settles() {
     a.p.en = true;
     look::apply(&ctx, &a.p.look, 0);
     let size = vec2(476., 300.);
-    let folder = std::env::var("QUANT_TEST_MOTION").ok();
+    let folder = std::env::var("TOOLZ_TEST_MOTION").ok();
     let mut tex = HashMap::<TextureId, ColorImage>::new();
     let mut time = 0.;
     let mut frame = |a: &mut App, events: Vec<eframe::egui::Event>, name: &str| {
@@ -2410,7 +2410,7 @@ fn native_window_without_caption() {
         ..Default::default()
     };
     eframe::run_native(
-        "QUANT caption check",
+        "Toolz caption check",
         opts,
         Box::new(move |cc| {
             let RawWindowHandle::Win32(h) = cc.window_handle().unwrap().as_raw() else {

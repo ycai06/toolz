@@ -261,7 +261,7 @@ pub fn separate(
 fn stems() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();
-    let cache = std::env::var_os("QUANT_TEST_MODELS")
+    let cache = std::env::var_os("TOOLZ_TEST_MODELS")
         .map(PathBuf::from)
         .unwrap_or_else(|| dir.into());
     let src = dir.join("sample.wav");

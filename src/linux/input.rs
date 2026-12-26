@@ -2,7 +2,7 @@
 //!
 //! Virtual devices use uinput and shortcuts read evdev, so the same code works
 //! on X11 and every Wayland compositor. Both need access to the `input` group.
-use quant::engine::Result;
+use toolz::engine::Result;
 use serde_json::Value as V;
 use std::{
     fs::{File, OpenOptions},
@@ -27,7 +27,7 @@ pub const BTN_MIDDLE: u16 = 0x112;
 /// Range of the absolute pointer, spread over the whole desktop.
 pub const RANGE: i32 = 65535;
 
-pub const SETUP: &str = "sudo usermod -aG input \"$USER\" && echo 'KERNEL==\"uinput\", GROUP=\"input\", MODE=\"0660\", OPTIONS+=\"static_node=uinput\"' | sudo tee /etc/udev/rules.d/70-quant-uinput.rules && sudo modprobe uinput && sudo udevadm control --reload && sudo udevadm trigger /dev/uinput";
+pub const SETUP: &str = "sudo usermod -aG input \"$USER\" && echo 'KERNEL==\"uinput\", GROUP=\"input\", MODE=\"0660\", OPTIONS+=\"static_node=uinput\"' | sudo tee /etc/udev/rules.d/70-toolz-uinput.rules && sudo modprobe uinput && sudo udevadm control --reload && sudo udevadm trigger /dev/uinput";
 
 const UI_DEV_CREATE: libc::c_ulong = 0x5501;
 const UI_DEV_SETUP: libc::c_ulong = 0x405c5503;
@@ -77,11 +77,11 @@ pub struct Device(File);
 impl Device {
     /// Relative mouse with the keys the phone page can press.
     pub fn touchpad() -> Result<Self> {
-        Self::open("QUANT Touchpad", false)
+        Self::open("Toolz Touchpad", false)
     }
     /// Pointer that jumps to a position on the desktop.
     pub fn pointer() -> Result<Self> {
-        Self::open("QUANT Pointer", true)
+        Self::open("Toolz Pointer", true)
     }
     fn open(name: &str, absolute: bool) -> Result<Self> {
         let file = OpenOptions::new()
@@ -155,7 +155,7 @@ fn type_text(device: &mut Device, text: &str) -> Result<()> {
         return Ok(());
     }
     let run = |name: &str, args: &[&str]| {
-        quant::engine::hidden(Command::new(name))
+        toolz::engine::hidden(Command::new(name))
             .args(args)
             .arg(&text)
             .stdout(std::process::Stdio::null())
@@ -470,7 +470,7 @@ mod tests {
             }
         }
         let mut pad = Device::touchpad().unwrap();
-        let mut seen = grab("QUANT Touchpad");
+        let mut seen = grab("Toolz Touchpad");
         remote(&mut pad, &serde_json::json!({"k":"move","x":9999,"y":-4})).unwrap();
         assert_eq!(next(&mut seen), (EV_REL, 0, 300));
         assert_eq!(next(&mut seen), (EV_REL, 1, -4));
@@ -478,7 +478,7 @@ mod tests {
         assert_eq!(next(&mut seen), (EV_KEY, 164, 1));
         assert_eq!(next(&mut seen), (EV_KEY, 164, 0));
         let mut pointer = Device::pointer().unwrap();
-        let mut seen = grab("QUANT Pointer");
+        let mut seen = grab("Toolz Pointer");
         pointer.jump(0.5, 1.).unwrap();
         assert_eq!(next(&mut seen), (EV_ABS, 0, 32768));
         assert_eq!(next(&mut seen), (EV_ABS, 1, RANGE));

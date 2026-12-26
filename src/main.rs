@@ -38,7 +38,7 @@ mod voice;
 mod welcome;
 use eframe::egui::*;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, hotkey::HotKey};
-use quant::{
+use toolz::{
     engine::{self, Result, err},
     system,
 };
@@ -422,7 +422,7 @@ struct App {
     tabs: tabs::Tabs,
     rescue: rescue::Files,
     limiter: limiter::Panel,
-    netcheck: quant::netcheck::Test,
+    netcheck: toolz::netcheck::Test,
     busy: bool,
     cancel: Arc<AtomicBool>,
     paths: Vec<PathBuf>,
