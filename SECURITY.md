@@ -14,7 +14,7 @@ gitleaks git --log-opts="--all" --redact=100
 
 ## Packaging
 
-Use the [Windows build instructions](docs/build.md). The build script remaps compiler paths and the packaging script checks the executable for local profile paths. Review the files in the package before distributing it. Only ship the application and its listed dependencies, documentation and licenses.
+Use the [Windows build instructions](README.md#build-on-linux-or-windows). The build script remaps compiler paths and the packaging script checks the executable for local profile paths. Review the files in the package before distributing it. Only ship the application and its listed dependencies, documentation and licenses.
 
 ## If you find exposed credentials
 
