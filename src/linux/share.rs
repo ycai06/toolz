@@ -4,7 +4,7 @@ use eframe::egui::{
     self, Align2, Button, Context, CursorIcon, FontId, Margin, ProgressBar, RichText, Sense,
     Stroke, StrokeKind, TextEdit, Ui, vec2,
 };
-use quant::engine;
+use toolz::engine;
 use std::{
     io::{BufRead, BufReader},
     path::{Path, PathBuf},

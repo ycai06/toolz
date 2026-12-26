@@ -8,7 +8,7 @@ use eframe::egui::{
     self, Button, ColorImage, Context, CursorIcon, Label, RichText, Sense, Stroke, StrokeKind,
     TextEdit, TextureHandle, TextureOptions, Ui, Vec2, pos2, vec2,
 };
-use quant::engine::{self, Result, err};
+use toolz::engine::{self, Result, err};
 use serde::Deserialize;
 use serde_json::json;
 use std::{
@@ -366,7 +366,7 @@ fn portal_screenshot(interactive: bool) -> Result<image::DynamicImage> {
         .to_string();
     let sender = unique.trim_start_matches(':').replace('.', "_");
     let token = format!(
-        "quant{}",
+        "toolz{}",
         REQUEST_ID.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
     );
     let path = format!("/org/freedesktop/portal/desktop/request/{sender}/{token}");
@@ -1526,7 +1526,7 @@ impl Panel {
                 {
                     let images = folder.join("Images");
                     let target = images.join(format!(
-                        "QUANT OCR {}.png",
+                        "Toolz OCR {}.png",
                         chrono::Local::now().format("%Y-%m-%d %H-%M-%S-%f")
                     ));
                     let saved = fs::create_dir_all(&images)
@@ -1650,10 +1650,10 @@ mod tests {
         {
             return;
         }
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/tools/ytvideo.png");
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("packaging/macos/ocr-test.png");
         let img = load_file(&path).unwrap();
         let text = recognize(&img, "en", true).unwrap();
-        assert!(text.contains("QUANT") || text.contains("YouTube"), "{text}");
+        assert!(text.contains("Toolz") || text.contains("YouTube"), "{text}");
     }
 
     #[test]
@@ -1668,7 +1668,7 @@ mod tests {
         {
             return;
         }
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/tools/ytvideo.png");
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("packaging/macos/ocr-test.png");
         let img = load_file(&path).unwrap();
         let ctx = Context::default();
         let reader = Reader::start(
@@ -1685,7 +1685,7 @@ mod tests {
             if let Some(result) = reader.poll() {
                 let reading = result.unwrap();
                 assert!(
-                    reading.source.contains("QUANT") || reading.source.contains("YouTube"),
+                    reading.source.contains("Toolz") || reading.source.contains("YouTube"),
                     "{}",
                     reading.source
                 );

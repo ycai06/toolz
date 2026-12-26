@@ -10,9 +10,9 @@ use eframe::egui::{
     Frame, Margin, Mesh, RichText, ScrollArea, Sense, Stroke, StrokeKind, TextEdit, TextureHandle,
     TextureOptions, Ui, Vec2, pos2, vec2,
 };
-use quant::engine::{self, Job, Result};
-use quant::system;
-use quant::workshop;
+use toolz::engine::{self, Job, Result};
+use toolz::system;
+use toolz::workshop;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -178,12 +178,7 @@ impl Default for Prefs {
 
 fn load_prefs() -> Prefs {
     let path = config_dir().join("preferences.json");
-    let legacy = config_dir().with_file_name("QUANT").join("preferences.json");
-    fs::read(if cfg!(target_os = "macos") && !path.exists() && legacy.is_file() {
-        legacy
-    } else {
-        path
-    })
+    fs::read(path)
         .ok()
         .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or_default()
@@ -502,7 +497,7 @@ fn transform(id: &str, s: &str, m: &str, n: f64, en: bool) -> Result<String> {
                 )
             }
         })?;
-        return Ok(quant::text_tools::format_json(s, m != "Minify"));
+        return Ok(toolz::text_tools::format_json(s, m != "Minify"));
     }
     transform_text(id, s, m, n, en).ok_or_else(|| {
         match id {
@@ -571,7 +566,7 @@ fn transform_text(id: &str, s: &str, m: &str, n: f64, en: bool) -> Option<String
                     .collect()
             }
         },
-        "lines" => quant::text_tools::clean_lines(s, m),
+        "lines" => toolz::text_tools::clean_lines(s, m),
         "b64" => {
             if m == "Decode" {
                 String::from_utf8(STANDARD.decode(s.trim()).ok()?).ok()?
@@ -666,7 +661,7 @@ fn human_error(en: bool, e: &str) -> String {
         .into(),
         "exists" => tr(en, "Cíl už existuje.", "The destination already exists.").into(),
         "missing" => tr(en, "Soubor neexistuje.", "The file does not exist.").into(),
-        _ => match quant::document::explain(en, e) {
+        _ => match toolz::document::explain(en, e) {
             Some(text) => text.into(),
             None if en => engine::english(e),
             None => e.into(),
@@ -987,7 +982,7 @@ struct LinuxApp {
     clicker: clicker::Panel,
     colour: colour::Panel,
     limiter: limiter::Panel,
-    netcheck: quant::netcheck::Test,
+    netcheck: toolz::netcheck::Test,
     symbols: crate::symbols::Panel,
     hub: screen::Hub,
     shot: screen::Shot,
@@ -2060,7 +2055,7 @@ impl LinuxApp {
         if t.id == "paper" {
             let ext = self.form.files.first().and_then(|p| p.extension());
             let ext = ext.unwrap_or_default().to_string_lossy().to_lowercase();
-            let options = quant::document::options(&ext, en);
+            let options = toolz::document::options(&ext, en);
             if !options.iter().any(|(key, _)| *key == option) {
                 option = options[0].0.clone();
             }

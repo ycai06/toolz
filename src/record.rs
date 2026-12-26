@@ -249,7 +249,7 @@ pub(super) fn message(en: bool, code: &str) -> String {
         ),
         "saving" => tr(en, "Ukládám předchozí klip.", "Saving the previous clip."),
         "stopping" => tr(en, "Dokončuji záznam.", "Finishing capture."),
-        _ if en => return quant::engine::english(code),
+        _ if en => return toolz::engine::english(code),
         _ => return code.to_owned(),
     }
     .into()
@@ -1120,13 +1120,13 @@ impl App {
                     if c.window == 0 && !c.focused {
                         switch(
                             ui,
-                            &mut c.exclude_quant,
+                            &mut c.exclude_toolz,
                             t(
                                 "Vynechat Toolz z nahrávky",
                                 "Exclude Toolz from the recording",
                             ),
                         );
-                        if c.exclude_quant {
+                        if c.exclude_toolz {
                             hint(
                                 ui,
                                 t(
@@ -1738,8 +1738,8 @@ impl App {
         ui.label(RichText::new(t("Zásluhy", "Credits")).size(12.).strong());
         ui.label(
             RichText::new(t(
-                "Lidé, kteří tvoří QUANT. Klikni na jméno a otevře se jeho GitHub.",
-                "People who build QUANT. Click a name to open their GitHub.",
+                "Lidé, kteří tvoří Toolz. Klikni na jméno a otevře se jeho GitHub.",
+                "People who build Toolz. Click a name to open their GitHub.",
             ))
             .size(11.)
             .color(MUTED),

@@ -24,7 +24,7 @@ pub fn read(path: &Path, need: impl Fn(f64, u32, u32) -> f64) -> Result<DynamicI
     if pixels == 0 || pixels > 400_000_000 {
         return Err("Vyber obrázek do 400 megapixelů.".into());
     }
-    // Running out of memory later would close QUANT. Saving needs up to 8 bytes
+    // Running out of memory later would close Toolz. Saving needs up to 8 bytes
     // for each pixel, even for a gray picture.
     let peak = need(decoder.total_bytes() as f64, w, h).max(pixels as f64 * 8.) + 64e6;
     if Vec::<u8>::new().try_reserve_exact(peak as usize).is_err() {
@@ -170,7 +170,7 @@ pub fn qr(text: &str) -> Result<DynamicImage> {
 }
 #[test]
 fn too_much_work_is_refused_before_it_starts() {
-    let path = std::env::temp_dir().join(format!("quant-memory-{}.png", std::process::id()));
+    let path = std::env::temp_dir().join(format!("toolz-memory-{}.png", std::process::id()));
     image::RgbaImage::new(1_000, 1_000).save(&path).unwrap();
     let (fits, refused) = (read(&path, |size, _, _| 3. * size), read(&path, |_, _, _| 1e18));
     let _ = std::fs::remove_file(&path);
@@ -183,7 +183,7 @@ fn too_much_work_is_refused_before_it_starts() {
 }
 #[test]
 fn panoramas_over_the_old_limit_open() {
-    let path = std::env::temp_dir().join(format!("quant-panorama-{}.png", std::process::id()));
+    let path = std::env::temp_dir().join(format!("toolz-panorama-{}.png", std::process::id()));
     image::GrayImage::new(33_000, 1_600).save(&path).unwrap();
     let small = read(&path, |size, w, h| resize_need(size, w, h, 16_384)).map(|img| resize(img, 16_384));
     let _ = std::fs::remove_file(&path);

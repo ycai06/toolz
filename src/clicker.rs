@@ -1,5 +1,5 @@
 use super::AppHandle;
-use quant::engine::Result;
+use toolz::engine::Result;
 use serde::{Deserialize, Serialize};
 use std::{
     sync::atomic::{AtomicBool, AtomicU16, Ordering::SeqCst},
@@ -372,7 +372,7 @@ mod tests {
         let mut banner = super::super::overlay::Banner::new();
         banner.show(&notice(0, "Ctrl", true), 3, area, true);
         let title: Vec<u16> = notice(0, "Ctrl", true).encode_utf16().chain([0]).collect();
-        let h = unsafe { FindWindowW(windows_sys::w!("QUANTBanner"), title.as_ptr()) };
+        let h = unsafe { FindWindowW(windows_sys::w!("ToolzBanner"), title.as_ptr()) };
         let mut r = RECT::default();
         unsafe { GetWindowRect(h, &mut r) };
         assert!(!h.is_null() && r.left < at.x && at.x < r.right && r.top < at.y && at.y < r.bottom);

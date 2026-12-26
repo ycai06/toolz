@@ -1,7 +1,7 @@
 /target/
 /dist/
 /gen/
-/GitHub-QUANT.cmd
+/GitHub-Toolz.cmd
 /tools/*
 !/tools/*-LICENSE.txt
 *.exe

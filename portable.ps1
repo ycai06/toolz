@@ -1,7 +1,7 @@
 param([string]$Destination = (Join-Path $PSScriptRoot 'dist'))
 $ErrorActionPreference = 'Stop'
 # Explicit allowlist prevents including settings, clips and local build files.
-$exe = Join-Path $PSScriptRoot 'target\release\QUANT.exe'
+$exe = Join-Path $PSScriptRoot 'target\release\Toolz.exe'
 $version = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
 if (!$version) { throw 'Build a release first.' }
 # Stop before writing an archive if the compiler embedded the build account path.
@@ -12,7 +12,7 @@ $odd = [Text.Encoding]::Unicode.GetString($bytes, 1, $bytes.Length - 1).Replace(
 foreach ($text in @($paths, $wide, $odd)) {
     if ($text -match '(?i)[a-z]:\\Users\\[^\\\x00]+\\' -or
         ($env:USERPROFILE -and $text.IndexOf($env:USERPROFILE, [StringComparison]::OrdinalIgnoreCase) -ge 0)) {
-        throw 'Local profile path found in QUANT.exe. Rebuild with sestavit.ps1 before packaging.'
+        throw 'Local profile path found in Toolz.exe. Rebuild with sestavit.ps1 before packaging.'
     }
 }
 $runtime = Get-ChildItem "$env:ProgramFiles\Microsoft Visual Studio\*\*\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory -ErrorAction SilentlyContinue |

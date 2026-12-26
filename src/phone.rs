@@ -225,7 +225,7 @@ impl Share {
         socket.set_nonblocking(true)?;
         let share = Self::prepare(socket.local_addr()?.to_string(), folder, files);
         let s = share.state.clone();
-        thread::Builder::new().name("QUANT LAN".into()).spawn(move || {
+        thread::Builder::new().name("Toolz LAN".into()).spawn(move || {
             let mut idle = 40;
             while s.running() {
                 match socket.accept() {
@@ -389,7 +389,7 @@ fn serve(mut stream: TcpStream, s: &State) -> io::Result<()> {
             }
             result
         }
-        ("POST", "note") if s.host.starts_with("127.0.0.1:") && header("x-quant") == Some("1") => {
+        ("POST", "note") if s.host.starts_with("127.0.0.1:") && header("x-toolz") == Some("1") => {
             let Some(len) = header("content-length")
                 .and_then(|n| n.parse::<usize>().ok())
                 .filter(|n| *n <= 65536)
@@ -402,7 +402,7 @@ fn serve(mut stream: TcpStream, s: &State) -> io::Result<()> {
             reply(&mut stream, "200 OK", "text/plain", "ok")
         }
         ("POST", r) if r.starts_with("upload/") => {
-            if header("x-quant") != Some("1")
+            if header("x-toolz") != Some("1")
                 || header("origin").is_some_and(|o| o != format!("http://{}", s.host))
             {
                 return error(&mut stream, "403 Forbidden");
@@ -1024,7 +1024,7 @@ mod tests {
         exchange(
             &s.host,
             &format!(
-                "{method} {}{route} HTTP/1.1\r\nHost: {}\r\nOrigin: http://{}\r\nX-QUANT: 1\r\nContent-Length: {}\r\n\r\n",
+                "{method} {}{route} HTTP/1.1\r\nHost: {}\r\nOrigin: http://{}\r\nX-TOOLZ: 1\r\nContent-Length: {}\r\n\r\n",
                 s.prefix,
                 s.host,
                 s.host,
@@ -1072,7 +1072,7 @@ mod tests {
         let mut c = TcpStream::connect(&s.host).unwrap();
         c.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
         let head = format!(
-            "POST {}upload/big.bin HTTP/1.1\r\nHost: {}\r\nX-QUANT: 1\r\nContent-Length: 6\r\n\r\none",
+            "POST {}upload/big.bin HTTP/1.1\r\nHost: {}\r\nX-TOOLZ: 1\r\nContent-Length: 6\r\n\r\none",
             s.prefix, s.host
         );
         c.write_all(head.as_bytes()).unwrap();
@@ -1194,19 +1194,19 @@ mod tests {
             ),
             (
                 format!(
-                    "POST {token}upload/x HTTP/1.1\r\nHost: {host}\r\nX-QUANT: 1\r\nContent-Length: 9\r\nOrigin: http://other"
+                    "POST {token}upload/x HTTP/1.1\r\nHost: {host}\r\nX-TOOLZ: 1\r\nContent-Length: 9\r\nOrigin: http://other"
                 ),
                 403,
             ),
             (
                 format!(
-                    "POST {token}upload/x HTTP/1.1\r\nHost: {host}\r\nX-QUANT: 1\r\nContent-Length: 99999999999"
+                    "POST {token}upload/x HTTP/1.1\r\nHost: {host}\r\nX-TOOLZ: 1\r\nContent-Length: 99999999999"
                 ),
                 413,
             ),
             (
                 format!(
-                    "POST {token}upload/x HTTP/1.1\r\nHost: {host}\r\nX-QUANT: 1\r\nContent-Length: 9"
+                    "POST {token}upload/x HTTP/1.1\r\nHost: {host}\r\nX-TOOLZ: 1\r\nContent-Length: 9"
                 ),
                 500,
             ),

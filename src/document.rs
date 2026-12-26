@@ -65,7 +65,7 @@ pub fn explain(en: bool, e: &str) -> Option<&'static str> {
     Some(if en { text } else { cs })
 }
 
-/// Finds a program next to QUANT, in PATH or in its usual Windows folder.
+/// Finds a program next to Toolz, in PATH or in its usual Windows folder.
 fn command(name: &str, missing: &str) -> Result<Command> {
     let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
     let mut places = vec![tool(&file)];
@@ -103,7 +103,7 @@ pub fn process(job: &Job, dir: &Path, stem: &str, cancel: &AtomicBool) -> Result
         ("to-pdf", e) if OFFICE.contains(&e) => {
             let out = dir.join("office");
             // An own profile, or an open LibreOffice window would take the job over.
-            let profile = file_url(&std::env::temp_dir().join("quant-libreoffice"));
+            let profile = file_url(&std::env::temp_dir().join("toolz-libreoffice"));
             let mut cmd = command("soffice", "paper-office")?;
             cmd.arg(format!("-env:UserInstallation={profile}"))
                 .args(["--headless", "--convert-to", "pdf", "--outdir"])
@@ -305,8 +305,8 @@ mod tests {
         let job = Job { kind: "paper".into(), source: src.display().to_string(), option: option.into() };
         let made = crate::engine::process_many(job, out, &AtomicBool::new(false));
         match &made {
-            // QUANT_DOCS says that every program has to be there.
-            Err(e) if e.starts_with("paper-") && std::env::var_os("QUANT_DOCS").is_some() => panic!("{e}"),
+            // TOOLZ_DOCS says that every program has to be there.
+            Err(e) if e.starts_with("paper-") && std::env::var_os("TOOLZ_DOCS").is_some() => panic!("{e}"),
             Err(e) => assert!(explain(true, e).is_some(), "{e}"),
             Ok(_) => {}
         }

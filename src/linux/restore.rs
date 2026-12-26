@@ -6,8 +6,8 @@
 //! rejected when both paths resolve to the same mounted filesystem.
 use super::{ACCENT, MUTED, RED, tr};
 use eframe::egui::{self, Button, ComboBox, Context, RichText, TextEdit, Ui, vec2};
-use quant::engine;
-use quant::system;
+use toolz::engine;
+use toolz::system;
 use std::{
     fs, io,
     os::unix::fs::MetadataExt,
@@ -634,8 +634,8 @@ mod tests {
         );
         let all = recovery_args("/dev/sdb1", Path::new("/out"), "all");
         assert_eq!(all[5], "fileopt,everything,enable,search");
-        let quoted = shell_quote("/home/a b/it's/QUANT");
-        assert_eq!(quoted, "'/home/a b/it'\\''s/QUANT'");
+        let quoted = shell_quote("/home/a b/it's/Toolz");
+        assert_eq!(quoted, "'/home/a b/it'\\''s/Toolz'");
         let text = command_text("pkexec", Path::new("/usr/bin/photorec"), &all);
         assert!(text.starts_with("pkexec /usr/bin/photorec /log /d /out /cmd /dev/sdb1 "));
     }

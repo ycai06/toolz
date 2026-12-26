@@ -14,12 +14,12 @@ jobs:
           persist-credentials: false
       - name: Restore pinned runtime files
         run: |
-          curl.exe -fL --retry 3 https://github.com/noqter/QUANT/releases/download/v1.24.1/QUANT-1.24.1-Windows-x64.zip -o runtime.zip
+          curl.exe -fL --retry 3 https://github.com/ycai06/toolz/releases/download/desktop-1.24.1/Toolz-Windows-x64.zip -o runtime.zip
           ./restore-tools.ps1 runtime.zip
       - name: Build and test
         run: |
           ./sestavit.ps1
-          cargo test --locked --release --bin QUANT -- transforms game_clip_defaults game_shortcuts replay_power_profiles automatic_clips_are_independent_of_previous_pause
+          cargo test --locked --release --bin Toolz -- transforms game_clip_defaults game_shortcuts replay_power_profiles automatic_clips_are_independent_of_previous_pause
       - name: Verify extracted package
         run: |
           ./portable.ps1
@@ -38,13 +38,13 @@ jobs:
         with:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y libasound2-dev fonts-dejavu-core
-      - run: cargo build --release --locked --bin quant-linux
-      - run: cargo test --release --locked --bin quant-linux
+      - run: cargo build --release --locked --bin toolz-linux
+      - run: cargo test --release --locked --bin toolz-linux
       - name: Package and verify
         run: |
           mkdir Toolz
           cp README.md LICENSE THIRD_PARTY.md Toolz/
-          install -m755 target/release/quant-linux Toolz/toolz
+          install -m755 target/release/toolz-linux Toolz/toolz
           tar czf Toolz-Linux-x86_64.tar.gz Toolz
           mkdir verified
           tar xzf Toolz-Linux-x86_64.tar.gz -C verified

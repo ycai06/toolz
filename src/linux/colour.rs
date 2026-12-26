@@ -3,7 +3,7 @@
 //! apps set a ramp on Wayland. Also lists the connected monitors.
 use super::{MUTED, RED, tr};
 use eframe::egui::{Button, ComboBox, Slider, TextEdit, Ui};
-use quant::engine::{Result, err};
+use toolz::engine::{Result, err};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
@@ -591,8 +591,8 @@ impl Panel {
         ui.colored_label(
             MUTED,
             t(
-                "Barvy platí, dokud QUANT běží. Digitální živost potřebuje ovladač a na Linuxu tu není.",
-                "Colours apply while QUANT is running. Digital vibrance needs a driver API and is not available on Linux.",
+                "Barvy platí, dokud Toolz běží. Digitální živost potřebuje ovladač a na Linuxu tu není.",
+                "Colours apply while Toolz is running. Digital vibrance needs a driver API and is not available on Linux.",
             ),
         );
     }

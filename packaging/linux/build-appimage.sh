@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds dist/QUANT-<version>-x86_64.AppImage.
+# Builds dist/Toolz-<version>-x86_64.AppImage.
 #
 # Needs linuxdeploy (https://github.com/linuxdeploy/linuxdeploy) on PATH or in
 # $LINUXDEPLOY. Build on the oldest distribution you want to support: the
@@ -16,14 +16,14 @@ command -v "$linuxdeploy" >/dev/null || {
 version=$(sed -n 's/^version *= *"\(.*\)"/\1/p' Cargo.toml | head -n 1)
 target=${CARGO_TARGET_DIR:-target}
 
-cargo build --locked --release --bin quant-linux
+cargo build --locked --release --bin toolz-linux
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 app="$work/AppDir"
-install -Dm644 LICENSE "$app/usr/share/licenses/quant/LICENSE"
-install -Dm644 THIRD_PARTY.md "$app/usr/share/licenses/quant/THIRD_PARTY.md"
-install -Dm644 ui/mark.png "$work/quant-linux.png"
+install -Dm644 LICENSE "$app/usr/share/licenses/toolz/LICENSE"
+install -Dm644 THIRD_PARTY.md "$app/usr/share/licenses/toolz/THIRD_PARTY.md"
+install -Dm644 ui/mark.png "$work/toolz-linux.png"
 
 # The window toolkit opens these at run time, so linuxdeploy cannot see them
 # and a fresh system may not have them.
@@ -35,12 +35,12 @@ for name in libxkbcommon-x11.so.0 libXcursor.so.1 libXi.so.6; do
 done
 
 mkdir -p dist
-out="$root/dist/QUANT-$version-x86_64.AppImage"
+out="$root/dist/Toolz-$version-x86_64.AppImage"
 LDAI_OUTPUT="$out" ARCH=x86_64 "$linuxdeploy" \
     --appdir "$app" \
-    --executable "$target/release/quant-linux" \
+    --executable "$target/release/toolz-linux" \
     "${libraries[@]}" \
-    --desktop-file packaging/linux/quant-linux.desktop \
-    --icon-file "$work/quant-linux.png" \
+    --desktop-file packaging/linux/toolz-linux.desktop \
+    --icon-file "$work/toolz-linux.png" \
     --output appimage
 echo "$out"

@@ -3,10 +3,10 @@
 //! Video goes through gpu-screen-recorder, which encodes on the GPU and keeps
 //! the instant replay in memory on both X11 and Wayland. X11 sessions without
 //! it fall back to FFmpeg. One thread owns the recorder processes, so global
-//! shortcuts and `quant-linux --trigger` work while the window is hidden.
+//! shortcuts and `toolz-linux --trigger` work while the window is hidden.
 use super::{ACCENT, MUTED, RED, copy_image, input, tr, vision};
 use eframe::egui::{Button, ComboBox, Context, DragValue, RichText, Sense, TextEdit, Ui, vec2};
-use quant::{
+use toolz::{
     engine::{self, Result, err},
     system,
 };
@@ -228,7 +228,7 @@ fn stamp() -> String {
 fn output(folder: &Path, sub: &str, kind: &str, ext: &str) -> Result<PathBuf> {
     let dir = folder.join(sub);
     fs::create_dir_all(&dir).map_err(err)?;
-    let base = format!("QUANT {kind} {}", stamp());
+    let base = format!("Toolz {kind} {}", stamp());
     (1..1000)
         .map(|n| {
             dir.join(if n == 1 {
@@ -456,7 +456,7 @@ impl Engine {
             clips
         } else {
             let tmp = tempfile::Builder::new()
-                .prefix("quant-replay-")
+                .prefix("toolz-replay-")
                 .tempdir()
                 .map_err(err)?;
             let path = tmp.path().to_owned();
@@ -479,7 +479,7 @@ impl Engine {
         };
         let mut cmd = engine::hidden(Command::new(engine::tool(program)));
         cmd.args(args).stdout(Stdio::piped()).stderr(Stdio::piped());
-        // If QUANT crashes the kernel asks the recorder to finish. This thread
+        // If Toolz crashes the kernel asks the recorder to finish. This thread
         // lives as long as the app, which PR_SET_PDEATHSIG depends on.
         // SAFETY: prctl is async-signal-safe.
         unsafe {
@@ -737,9 +737,9 @@ fn notify(title: &str, text: &str) {
 fn socket() -> PathBuf {
     std::env::var_os("XDG_RUNTIME_DIR")
         .map_or_else(super::config_dir, PathBuf::from)
-        .join("quant.sock")
+        .join("toolz.sock")
 }
-/// `QUANT --trigger clip`, for shortcuts set up in the desktop environment.
+/// `Toolz --trigger clip`, for shortcuts set up in the desktop environment.
 pub fn trigger(action: &str) -> Result<()> {
     if !ACTIONS.contains(&action) {
         return Err(format!("Actions: {}", ACTIONS.join(", ")));
@@ -750,7 +750,7 @@ pub fn trigger(action: &str) -> Result<()> {
 fn serve(tx: mpsc::Sender<Order>) {
     let path = socket();
     if UnixStream::connect(&path).is_ok() {
-        return; // Another QUANT already answers.
+        return; // Another Toolz already answers.
     }
     let _ = fs::remove_file(&path);
     let Ok(listener) = UnixListener::bind(&path) else {
@@ -1495,7 +1495,7 @@ while :; do /bin/sleep 0.05; done
         String::from_utf8_lossy(&o.stdout).trim().parse().unwrap()
     }
 
-    /// Runs on whichever backend the session offers. Set QUANT_TEST_AUDIO=0
+    /// Runs on whichever backend the session offers. Set TOOLZ_TEST_AUDIO=0
     /// where there is no sound server.
     #[test]
     #[ignore = "Records the screen for a few seconds"]
@@ -1505,7 +1505,7 @@ while :; do /bin/sleep 0.05; done
             fps: 30,
             seconds: 5,
             games_only: false,
-            system: std::env::var("QUANT_TEST_AUDIO").as_deref() != Ok("0"),
+            system: std::env::var("TOOLZ_TEST_AUDIO").as_deref() != Ok("0"),
             ..Default::default()
         };
         let h = hub(d.path(), &s);

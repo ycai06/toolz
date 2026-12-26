@@ -132,10 +132,10 @@ fn transform(id: &str, s: &str, m: &str, n: f64, en: bool) -> Option<String> {
                     .collect()
             }
         },
-        "lines" => quant::text_tools::clean_lines(s, m),
+        "lines" => toolz::text_tools::clean_lines(s, m),
         "json" => {
             serde_json::from_str::<serde::de::IgnoredAny>(s).ok()?;
-            quant::text_tools::format_json(s, m != "Minify")
+            toolz::text_tools::format_json(s, m != "Minify")
         }
         "b64" => {
             if m == "Decode" {
@@ -256,8 +256,8 @@ fn shared_formats(files: &[PathBuf]) -> String {
 }
 /// Document actions that work for every selected file.
 fn shared_actions(files: &[PathBuf], en: bool) -> Vec<(String, String)> {
-    let options = |p: &PathBuf| quant::document::options(&extension(p), en);
-    let mut list = quant::document::options(&files.first().map(|p| extension(p)).unwrap_or_default(), en);
+    let options = |p: &PathBuf| toolz::document::options(&extension(p), en);
+    let mut list = toolz::document::options(&files.first().map(|p| extension(p)).unwrap_or_default(), en);
     list.retain(|o| files.iter().all(|p| options(p).contains(o)));
     list
 }
@@ -1959,7 +1959,7 @@ impl App {
             self.work(move |cancel| {
                 batch(sources, cancel, |source| {
                     if kind == "voicesplit" {
-                        return quant::workshop::separate(
+                        return toolz::workshop::separate(
                             Path::new(&source), &output, &dir().join("Models"), option == "three", cancel,
                         );
                     }
@@ -1980,7 +1980,7 @@ impl App {
                                 "This video needs a higher size limit. Increase the MB value.",
                             ).into();
                         }
-                        quant::document::explain(en, &e).map_or_else(|| record::message(en, &e), Into::into)
+                        toolz::document::explain(en, &e).map_or_else(|| record::message(en, &e), Into::into)
                     })
                 })
             });

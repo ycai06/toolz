@@ -5,10 +5,10 @@
 //! settles at that speed. Matching ports covers downloads that are already
 //! running, which a cgroup would miss: sockets keep the cgroup they were
 //! created in. The helper removes its rules when its input closes, which also
-//! happens if QUANT crashes.
+//! happens if Toolz crashes.
 use super::{ACCENT, MUTED, RED, TEXT, tr};
 use eframe::egui::{Button, DragValue, RichText, ScrollArea, TextEdit, Ui, vec2};
-use quant::engine::{Result, err};
+use toolz::engine::{Result, err};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet, HashSet, VecDeque},
@@ -222,7 +222,7 @@ fn serve(args: &[String]) -> Result<()> {
     let uid = ["PKEXEC_UID", "SUDO_UID"]
         .iter()
         .find_map(|k| std::env::var(k).ok()?.parse::<u32>().ok())
-        .ok_or("Start this through QUANT")?;
+        .ok_or("Start this through Toolz")?;
     // Closing stdin is the only way to stop, so cleanup always runs.
     // SAFETY: ignoring signals has no preconditions.
     unsafe {
@@ -235,7 +235,7 @@ fn serve(args: &[String]) -> Result<()> {
         exe: exe.clone(),
     };
     let mut known = ports(uid, &want).ok_or("gone")?;
-    let table = Table(format!("quant_limiter_{}", std::process::id()));
+    let table = Table(format!("toolz_limiter_{}", std::process::id()));
     nft(&(ruleset(&table.0, rate) + &port_update(&table.0, &known)))?;
     let mut reported = Instant::now();
     let stdin = std::io::stdin();
@@ -483,8 +483,8 @@ impl Panel {
             ui.colored_label(
                 MUTED,
                 t(
-                    "Limit se vypne při ukončení QUANT.",
-                    "The limit stops when QUANT exits.",
+                    "Limit se vypne při ukončení Toolz.",
+                    "The limit stops when Toolz exits.",
                 ),
             );
             return;

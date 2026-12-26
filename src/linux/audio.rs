@@ -8,7 +8,7 @@ use base64::{Engine as _, engine::general_purpose::STANDARD as B64};
 use eframe::egui::{
     Button, ComboBox, Context, ProgressBar, RichText, ScrollArea, Slider, Ui, vec2,
 };
-use quant::engine::{self, Result, err};
+use toolz::engine::{self, Result, err};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as V, json};
 use std::{
@@ -114,11 +114,11 @@ pub fn outputs() -> Result<Vec<Row>> {
     Ok(list("sinks")?
         .iter()
         .filter_map(device)
-        .filter(|r| !r.id.starts_with("quant_"))
+        .filter(|r| !r.id.starts_with("toolz_"))
         .collect())
 }
 
-/// Real microphones: monitors of outputs and QUANT's own sources are left out.
+/// Real microphones: monitors of outputs and Toolz's own sources are left out.
 pub fn inputs() -> Result<Vec<Row>> {
     Ok(list("sources")?
         .iter()
@@ -127,7 +127,7 @@ pub fn inputs() -> Result<Vec<Row>> {
                 && v["properties"]["device.class"] != "monitor"
         })
         .filter_map(device)
-        .filter(|r| !r.id.starts_with("quant_") && !r.id.ends_with(".monitor"))
+        .filter(|r| !r.id.starts_with("toolz_") && !r.id.ends_with(".monitor"))
         .collect())
 }
 
@@ -162,7 +162,7 @@ pub fn record(source: &str, format: &str, channels: u32) -> Result<(Proc, impl R
                 source
             }
         ))
-        .arg("--client-name=QUANT")
+        .arg("--client-name=Toolz")
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
@@ -182,7 +182,7 @@ impl Player {
             .arg("--playback")
             .args(format_args("float32le", 1, 40))
             .arg(format!("--device={sink}"))
-            .arg("--client-name=QUANT")
+            .arg("--client-name=Toolz")
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -236,8 +236,8 @@ impl VirtualMic {
     pub fn open(label: &str) -> Result<Self> {
         remove_stale();
         let id = format!("{}_{}", std::process::id(), SERIAL.fetch_add(1, SeqCst));
-        let sink = format!("quant_sink_{id}");
-        let source = format!("quant_mic_{id}");
+        let sink = format!("toolz_sink_{id}");
+        let source = format!("toolz_mic_{id}");
         let sink_module = Module::load(&[
             "module-null-sink",
             &format!("sink_name={sink}"),
@@ -262,15 +262,15 @@ impl VirtualMic {
 
 fn stale(line: &str, alive: impl Fn(u32) -> bool) -> Option<&str> {
     let (_, rest) = line
-        .split_once("=quant_sink_")
-        .or_else(|| line.split_once("=quant_mic_"))?;
+        .split_once("=toolz_sink_")
+        .or_else(|| line.split_once("=toolz_mic_"))?;
     let pid = rest.split('_').next()?.parse().ok()?;
     (!alive(pid))
         .then(|| line.split_whitespace().next())
         .flatten()
 }
 
-/// Devices left behind by a QUANT process that was killed.
+/// Devices left behind by a Toolz process that was killed.
 fn remove_stale() {
     let Ok(text) = pactl(&["list", "short", "modules"]) else {
         return;
@@ -682,8 +682,8 @@ impl Panel {
             ui.ctx().request_repaint_after(Duration::from_millis(60));
             ui.label(tr(
                 en,
-                "V Discordu nebo hře vyber mikrofon „QUANT-Voice“.",
-                "Choose the \"QUANT-Voice\" microphone in Discord or your game.",
+                "V Discordu nebo hře vyber mikrofon „Toolz-Voice“.",
+                "Choose the \"Toolz-Voice\" microphone in Discord or your game.",
             ));
             if ui
                 .horizontal(|ui| {
@@ -836,7 +836,7 @@ impl Drop for Voice {
 }
 impl Voice {
     fn start(s: &Settings) -> Result<Self> {
-        let mic = VirtualMic::open("QUANT-Voice")?;
+        let mic = VirtualMic::open("Toolz-Voice")?;
         let player = Player::open(&mic.sink)?;
         let (input, mut audio) = record(&s.mic, "float32le", 1)?;
         let running = Arc::new(AtomicBool::new(true));
@@ -899,8 +899,8 @@ impl Voice {
 }
 
 #[cfg(test)]
-pub fn inputs_of_quant() -> Vec<String> {
-    let prefix = format!("quant_mic_{}_", std::process::id());
+pub fn inputs_of_toolz() -> Vec<String> {
+    let prefix = format!("toolz_mic_{}_", std::process::id());
     list("sources")
         .unwrap()
         .iter()
@@ -929,7 +929,7 @@ mod tests {
 
     #[test]
     fn only_dead_processes_lose_their_devices() {
-        let line = "42\tmodule-null-sink\tsink_name=quant_sink_123_0 rate=48000";
+        let line = "42\tmodule-null-sink\tsink_name=toolz_sink_123_0 rate=48000";
         assert_eq!(stale(line, |_| false), Some("42"));
         assert_eq!(stale(line, |pid| pid == 123), None);
         assert_eq!(
@@ -957,7 +957,7 @@ mod tests {
     fn sound_travels_through_the_virtual_microphone() {
         let source;
         {
-            let mic = VirtualMic::open("QUANT-Test").unwrap();
+            let mic = VirtualMic::open("Toolz-Test").unwrap();
             source = mic.source.clone();
             let player = Player::open(&mic.sink).unwrap();
             let (_rec, mut audio) = record(&mic.source, "float32le", 1).unwrap();

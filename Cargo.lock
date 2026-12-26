@@ -2778,51 +2778,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d68782463e408eb1e668cf6152704bd856c78c5b6417adaee3203d8f4c1fc9ec"
 
 [[package]]
-name = "quant"
-version = "1.24.1"
-dependencies = [
- "ab_glyph",
- "arboard",
- "base64",
- "cc",
- "chrono",
- "cpal",
- "eframe",
- "global-hotkey",
- "httparse",
- "if-addrs",
- "image",
- "libc",
- "nnnoiseless",
- "ort",
- "percent-encoding",
- "qrcode",
- "rand",
- "raw-window-handle",
- "rcgen",
- "resvg",
- "rfd",
- "rustfft",
- "serde",
- "serde_json",
- "sha2",
- "taffy",
- "tempfile",
- "tray-icon",
- "url",
- "uuid",
- "wasapi",
- "wayland-client",
- "wayland-protocols-wlr",
- "windows 0.62.2",
- "windows-sys 0.61.2",
- "winit",
- "winresource",
- "x11rb",
- "zbus",
-]
-
-[[package]]
 name = "quick-error"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3642,6 +3597,51 @@ name = "toml_writer"
 version = "1.2.0+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
+
+[[package]]
+name = "toolz"
+version = "1.24.1"
+dependencies = [
+ "ab_glyph",
+ "arboard",
+ "base64",
+ "cc",
+ "chrono",
+ "cpal",
+ "eframe",
+ "global-hotkey",
+ "httparse",
+ "if-addrs",
+ "image",
+ "libc",
+ "nnnoiseless",
+ "ort",
+ "percent-encoding",
+ "qrcode",
+ "rand",
+ "raw-window-handle",
+ "rcgen",
+ "resvg",
+ "rfd",
+ "rustfft",
+ "serde",
+ "serde_json",
+ "sha2",
+ "taffy",
+ "tempfile",
+ "tray-icon",
+ "url",
+ "uuid",
+ "wasapi",
+ "wayland-client",
+ "wayland-protocols-wlr",
+ "windows 0.62.2",
+ "windows-sys 0.61.2",
+ "winit",
+ "winresource",
+ "x11rb",
+ "zbus",
+]
 
 [[package]]
 name = "tracing"

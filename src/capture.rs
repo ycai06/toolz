@@ -3,7 +3,7 @@ mod native;
 use super::AppHandle;
 use super::cues::{self, Cue};
 use global_hotkey::{HotKeyState as ShortcutState, hotkey::HotKey as Shortcut};
-use quant::engine::{Result, err};
+use toolz::engine::{Result, err};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::VecDeque,
@@ -54,7 +54,7 @@ pub struct Options {
     /// Recordings in 4:4:4: colour for every pixel, like the screen. Needs NVENC.
     pub full_color: bool,
     pub constant_fps: bool,
-    pub exclude_quant: bool,
+    pub exclude_toolz: bool,
     pub format: String,
     pub monitor: u32,
     pub window: usize,
@@ -72,7 +72,7 @@ pub struct Options {
     pub audio_rate: u16,
     pub hide: bool,
     pub sounds: bool,
-    // Recording, replay, save clip, open QUANT, screenshot. Older settings have fewer.
+    // Recording, replay, save clip, open Toolz, screenshot. Older settings have fewer.
     #[serde(deserialize_with = "saved_keys")]
     pub keys: [String; KEYS],
 }
@@ -108,7 +108,7 @@ impl Default for Options {
             clip_preset: "balanced".into(),
             full_color: false,
             constant_fps: false,
-            exclude_quant: true,
+            exclude_toolz: true,
             format: "mp4".into(),
             monitor: 0,
             window: 0,
@@ -438,16 +438,16 @@ fn change_profile(active: &Options, current: &Options, next: Profile) -> bool {
         || active.full_color != next.full_color
 }
 
-// Scoped to the live monitor session. A window source already excludes QUANT.
+// Scoped to the live monitor session. A window source already excludes Toolz.
 // The affinity comes and goes with the recording. If it stayed on, Windows
-// would also hide QUANT from screenshot tools and screen sharing.
+// would also hide Toolz from screenshot tools and screen sharing.
 struct ExcludedWindow {
     window: isize,
     hidden: bool,
 }
 impl ExcludedWindow {
     fn apply(hwnd: isize, cfg: &Options) -> Option<Self> {
-        (cfg.window == 0 && cfg.exclude_quant && hwnd != 0).then_some(Self {
+        (cfg.window == 0 && cfg.exclude_toolz && hwnd != 0).then_some(Self {
             window: hwnd,
             hidden: false,
         })
@@ -572,7 +572,7 @@ fn image_path(pid: u32) -> Option<String> {
     }
 }
 /// "Game " for the app in front, ready to go into a file name. Empty for the
-/// desktop and for QUANT itself.
+/// desktop and for Toolz itself.
 fn front_app() -> String {
     let pid = owner(unsafe { GetForegroundWindow() } as usize);
     if pid == 0 || pid == std::process::id() {
@@ -757,7 +757,7 @@ fn cycle(
             // Equal settings keep the encoder and the clip history running.
             let mut change = || {
                 if let Some(guard) = excluded.as_mut() {
-                    // Other apps may capture the window while QUANT only buffers.
+                    // Other apps may capture the window while Toolz only buffers.
                     // The lock is released first, the UI thread may be waiting for it.
                     let recording = h.0.lock().unwrap().recording;
                     let _ = guard.follow(recording);
@@ -1295,7 +1295,7 @@ fn mouse_hook(app: &AppHandle) {
         while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {}
     });
 }
-// Only consume side buttons during explicit rebinding in QUANT.
+// Only consume side buttons during explicit rebinding in Toolz.
 thread_local! { static LAST_WHEEL: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) }; }
 unsafe extern "system" fn on_mouse(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
     unsafe {
@@ -1561,7 +1561,7 @@ fn open_windows() -> Vec<(usize, String)> {
     }
     windows
 }
-/// The front window that can be seen. QUANT itself does not count, so its own
+/// The front window that can be seen. Toolz itself does not count, so its own
 /// record button works too.
 fn front_window() -> Option<usize> {
     use windows_sys::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
@@ -1594,7 +1594,7 @@ mod tests {
     use super::*;
     use std::process::Command;
     fn probe(path: &Path) -> serde_json::Value {
-        let p = quant::engine::hidden(Command::new(quant::engine::tool("ffprobe.exe")))
+        let p = toolz::engine::hidden(Command::new(toolz::engine::tool("ffprobe.exe")))
             .args([
                 "-v",
                 "error",
@@ -1609,7 +1609,7 @@ mod tests {
         serde_json::from_slice(&p.stdout).unwrap()
     }
     fn decodes(path: &Path) {
-        let verify = quant::engine::hidden(Command::new(quant::engine::tool("ffmpeg.exe")))
+        let verify = toolz::engine::hidden(Command::new(toolz::engine::tool("ffmpeg.exe")))
             .args(["-v", "error", "-xerror", "-i"])
             .arg(path)
             .args(["-f", "null", "-"])
@@ -1687,7 +1687,7 @@ mod tests {
                 println!("{enc} {v}");
                 let name = f.file_name().unwrap().to_string_lossy().into_owned();
                 assert!(
-                    name.starts_with("QUANT ") && name.ends_with(".mp4"),
+                    name.starts_with("Toolz ") && name.ends_with(".mp4"),
                     "{name}"
                 );
                 let seconds: f64 = v["format"]["duration"].as_str().unwrap().parse().unwrap();
@@ -1890,7 +1890,7 @@ mod tests {
     #[test]
     fn capture_settings_upgrade() {
         let mut cfg: Options = serde_json::from_str(r#"{"hide":true}"#).unwrap();
-        assert!(cfg.hide && cfg.exclude_quant && !cfg.constant_fps);
+        assert!(cfg.hide && cfg.exclude_toolz && !cfg.constant_fps);
         let mut light: Options = serde_json::from_str(
             r#"{"preset":"fast","fullColor":true,"height":720,"fps":30}"#,
         )
@@ -1913,7 +1913,7 @@ mod tests {
         cfg.constant_fps = true;
         assert!(!restart_needed(&old, &cfg, false));
         assert!(restart_needed(&old, &cfg, true));
-        cfg.exclude_quant = false;
+        cfg.exclude_toolz = false;
         assert!(restart_needed(&old, &cfg, false));
         let saved = serde_json::to_string(&cfg).unwrap();
         assert_eq!(cfg, serde_json::from_str(&saved).unwrap());
@@ -1961,7 +1961,7 @@ mod tests {
             cfg.window = 1;
             assert!(ExcludedWindow::apply(hwnd as isize, &cfg).is_none());
             cfg.window = 0;
-            cfg.exclude_quant = false;
+            cfg.exclude_toolz = false;
             assert!(ExcludedWindow::apply(hwnd as isize, &cfg).is_none());
             DestroyWindow(hwnd);
         }
