@@ -1,0 +1,33 @@
+# Toolz for macOS
+
+Toolz combines media conversion, image editing, text utilities and local file transfers in one Apple Silicon app.
+
+[Download Toolz for Apple Silicon](https://github.com/ycai06/toolz/releases/latest/download/Toolz-macOS.zip) · [Releases](https://github.com/ycai06/toolz/releases)
+
+## Install
+
+1. Unzip the download and move Toolz.app to Applications.
+2. Install the external media and online tools with Homebrew using `brew install ffmpeg node yt-dlp`.
+3. Open Toolz. The build is locally signed and has not been notarized by Apple. macOS may block downloaded builds. You can also build from source below.
+
+New installations save output to `~/Toolz`. Existing QUANT preferences are read on first use if present. Toolz writes its own settings under `~/Library/Application Support/Toolz`.
+
+## Mac support
+
+This beta exposes 84 of the original 103 tools. Recording and screenshots open Apple's Screenshot toolbar. Choose the mode and destination there. Instant replay, remote input, the audio mixer, OCR and AI background removal are among the features excluded from this build. Some online services depend on third-party availability. The full catalog has not been tested end to end.
+
+## Build
+
+Use Apple Silicon, Xcode Command Line Tools, current stable Rust and the Homebrew dependencies above.
+
+```sh
+git clone https://github.com/ycai06/toolz.git
+cd toolz
+./packaging/macos/build.sh
+```
+
+The build script checks the local signature and dependencies and writes `dist/Toolz-macOS.zip`. The shared Rust frontend retains its upstream Cargo target name, `quant-linux`.
+
+## Credits
+
+Toolz is an independent macOS adaptation of [noqter/QUANT v1.24.1](https://github.com/noqter/QUANT/tree/4d9a823c13bc51b5db1326f2fc35e24f56b58af8). Copyright © 2026 noqter and QUANT contributors. See the [MIT license](LICENSE), [third-party notices](THIRD_PARTY.md) and [original documentation](UPSTREAM.md). The upstream Windows and Linux instructions refer to QUANT.
