@@ -16,6 +16,12 @@ New installations save output to `~/Toolz`. Existing QUANT preferences are read 
 
 This beta exposes 84 of the original 103 tools. Recording and screenshots open Apple's Screenshot toolbar. Choose the mode and destination there. Instant replay, remote input, the audio mixer, OCR and AI background removal are among the features excluded from this build. Some online services depend on third-party availability. The full catalog has not been tested end to end.
 
+## Text tools
+
+**Clean lines** trims whitespace and skips blank lines. Choose **Duplicates only** to see each repeated line once, in order of first appearance. Matching is case-sensitive. **Sort and deduplicate** produces a sorted list of unique entries. **Sort descending** sorts from high to low, while **Reverse order** flips the original sequence without sorting.
+
+**JSON formatter** reports the line and column of a syntax error. You can clear invalid input directly or edit it to refresh the preview.
+
 ## Build
 
 Use Apple Silicon, Xcode Command Line Tools, current stable Rust and the Homebrew dependencies above.

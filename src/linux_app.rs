@@ -259,13 +259,19 @@ fn fonts(ctx: &Context) {
         );
         names.push("ZapfDingbats".into());
     }
+    #[cfg(target_os = "linux")]
+    if let Some(data) = system_font("sans-serif:charset=2713") {
+        fonts.font_data.insert("symbols".into(), data.into());
+        names.push("symbols".into());
+    }
     names.push("Hack".into());
     for (family, name, style) in [
         (egui::FontFamily::Proportional, "regular", "regular"),
         (egui::FontFamily::Name("bold".into()), "bold", "semibold"),
     ] {
         let mut names = names.clone();
-        if let Some(data) = system_font(style) {
+        if let Some(data) = system_font(&format!("Inter,Noto Sans,DejaVu Sans,sans-serif:{style}"))
+        {
             fonts.font_data.insert(name.into(), data.into());
             names.insert(0, name.into());
         }
@@ -274,10 +280,10 @@ fn fonts(ctx: &Context) {
     ctx.set_fonts(fonts);
 }
 
-fn system_font(style: &str) -> Option<egui::FontData> {
+fn system_font(pattern: &str) -> Option<egui::FontData> {
     let out = engine::hidden(Command::new("fc-match"))
         .args(["-f", "%{index}\n%{file}"])
-        .arg(format!("Inter,Noto Sans,DejaVu Sans,sans-serif:{style}"))
+        .arg(pattern)
         .output()
         .ok()?;
     let text = String::from_utf8(out.stdout).ok()?;
@@ -483,10 +489,44 @@ const URL_CHARS: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMER
     .remove(b'*')
     .remove(b'\'');
 
-fn transform(id: &str, s: &str, m: &str, n: f64, en: bool) -> Option<String> {
+fn transform(id: &str, s: &str, m: &str, n: f64, en: bool) -> Result<String> {
+    if id == "json" {
+        let data = serde_json::from_str::<serde_json::Value>(s).map_err(|e| {
+            if en {
+                format!("Invalid JSON: {e}")
+            } else {
+                format!(
+                    "Neplatný JSON (řádek {}, sloupec {}).",
+                    e.line(),
+                    e.column()
+                )
+            }
+        })?;
+        return if m == "Minify" {
+            Ok(data.to_string())
+        } else {
+            serde_json::to_string_pretty(&data).map_err(engine::err)
+        };
+    }
+    transform_text(id, s, m, n, en).ok_or_else(|| {
+        match id {
+            "color" => tr(en, "Zadej HEX nebo RGB.", "Enter HEX or RGB."),
+            "units" | "percent" => tr(en, "Zkontroluj číselnou hodnotu.", "Check the number."),
+            _ => tr(en, "Zkontroluj vstup.", "Check the input."),
+        }
+        .into()
+    })
+}
+
+fn transform_text(id: &str, s: &str, m: &str, n: f64, en: bool) -> Option<String> {
     use base64::{Engine, engine::general_purpose::STANDARD};
     use rand::{Rng, rngs::OsRng, seq::SliceRandom};
-    let mut lines: Vec<_> = s.lines().map(str::trim).filter(|s| !s.is_empty()).collect();
+    let cleaned = || {
+        s.lines()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+    };
     let value = || {
         s.trim()
             .replace(',', ".")
@@ -536,21 +576,31 @@ fn transform(id: &str, s: &str, m: &str, n: f64, en: bool) -> Option<String> {
             }
         },
         "lines" => {
-            if m == "Unique" {
-                let mut seen = HashSet::new();
-                lines.retain(|v| seen.insert(*v))
-            } else if m == "Sort" {
-                lines.sort()
+            let mut lines = cleaned();
+            match m {
+                "Unique" | "UniqueSort" => {
+                    let mut seen = HashSet::new();
+                    lines.retain(|v| seen.insert(*v));
+                    if m == "UniqueSort" {
+                        lines.sort_unstable();
+                    }
+                }
+                "Duplicates" => {
+                    let mut seen = HashSet::new();
+                    let mut repeated = HashSet::new();
+                    for &line in &lines {
+                        if !seen.insert(line) {
+                            repeated.insert(line);
+                        }
+                    }
+                    lines.retain(|line| repeated.remove(line));
+                }
+                "Sort" => lines.sort_unstable(),
+                "Descending" => lines.sort_unstable_by(|a, b| b.cmp(a)),
+                "Reverse" => lines.reverse(),
+                _ => {}
             }
             lines.join("\n")
-        }
-        "json" => {
-            let data = serde_json::from_str::<serde_json::Value>(s).ok()?;
-            if m == "Minify" {
-                data.to_string()
-            } else {
-                serde_json::to_string_pretty(&data).ok()?
-            }
         }
         "b64" => {
             if m == "Decode" {
@@ -626,6 +676,7 @@ fn transform(id: &str, s: &str, m: &str, n: f64, en: bool) -> Option<String> {
             )
         }
         "draw" => {
+            let mut lines = cleaned();
             lines.shuffle(&mut OsRng);
             lines.truncate(n as usize);
             lines.join("\n")
@@ -2294,7 +2345,7 @@ impl LinuxApp {
         let modes = match id {
             "case" => "ABC abc Abc",
             "json" => "Pretty Minify",
-            "lines" => "Unique Trim Sort",
+            "lines" => "Unique Trim Sort UniqueSort Duplicates Descending Reverse",
             "units" => "MB B KB GB TB",
             "b64" | "urlencode" => "Encode Decode",
             "password" => "ABC123! ABC123",
@@ -2310,6 +2361,10 @@ impl LinuxApp {
                         "Minify" => tr(en, "Zhustit", "Minify"),
                         "Unique" => tr(en, "Bez duplicit", "Unique"),
                         "Trim" => tr(en, "Oříznout", "Trim"),
+                        "UniqueSort" => tr(en, "Seřadit bez duplicit", "Sort and deduplicate"),
+                        "Duplicates" => tr(en, "Pouze duplicity", "Duplicates only"),
+                        "Descending" => tr(en, "Seřadit sestupně", "Sort descending"),
+                        "Reverse" => tr(en, "Obrátit pořadí", "Reverse order"),
                         "Sort" => tr(en, "Seřadit", "Sort"),
                         "Encode" => tr(en, "Zakódovat", "Encode"),
                         "Decode" => tr(en, "Dekódovat", "Decode"),
@@ -2454,34 +2509,28 @@ impl LinuxApp {
                 .inner;
         }
         if changed {
-            f.copied = None;
+            if generate {
+                f.copied = None;
+            }
             if !generate && f.input.is_empty() && id != "count" {
                 f.output.clear();
-            } else if let Some(result) = transform(id, &f.input, &f.mode, f.n, en) {
-                f.output = result;
             } else {
-                f.output.clear();
-                ui.colored_label(
-                    RED,
-                    match id {
-                        "json" => tr(
-                            en,
-                            "Neplatný JSON. Zkontroluj uvozovky a čárky.",
-                            "Invalid JSON. Check quotes and commas.",
-                        ),
-                        "color" => tr(en, "Zadej HEX nebo RGB.", "Enter HEX or RGB."),
-                        "units" | "percent" => {
-                            tr(en, "Zkontroluj číselnou hodnotu.", "Check the number.")
-                        }
-                        "draw" => tr(en, "Zkontroluj vstup.", "Check the input."),
-                        _ => tr(en, "Zkontroluj vstup.", "Check the input."),
-                    },
-                );
+                match transform(id, &f.input, &f.mode, f.n, en) {
+                    Ok(result) => f.output = result,
+                    Err(message) => {
+                        f.output.clear();
+                        ui.colored_label(RED, message);
+                    }
+                }
             }
         }
-        if !f.output.is_empty() {
+        if !f.output.is_empty() || !f.input.is_empty() {
             ui.add_space(6.);
-            output_text(ui, &f.output);
+            if !f.output.is_empty() {
+                output_text(ui, &f.output);
+            } else if id == "lines" && f.mode == "Duplicates" {
+                ui.label(tr(en, "Žádné duplicity.", "No duplicate lines."));
+            }
             let copied = f
                 .copied
                 .is_some_and(|t| t.elapsed() < Duration::from_secs(1));
@@ -3705,11 +3754,11 @@ fn run_cli(args: &[String]) -> i32 {
             })
         }
         "quick" => match transform(id, source, &option, 1., true) {
-            Some(out) => {
+            Ok(out) => {
                 println!("{out}");
                 Ok(Vec::new())
             }
-            None => Err("Invalid input".into()),
+            Err(message) => Err(message),
         },
         _ => Err("This tool needs the graphical window".into()),
     };
@@ -3815,6 +3864,31 @@ mod tests {
     }
 
     #[test]
+    fn clean_lines_modes() {
+        let input = " β \r\na\na\n\nC\nβ\na\n";
+        for (mode, expected) in [
+            ("Duplicates", "β\na"),
+            ("UniqueSort", "C\na\nβ"),
+            ("Descending", "β\nβ\na\na\na\nC"),
+            ("Reverse", "a\nβ\nC\na\na\nβ"),
+        ] {
+            assert_eq!(transform("lines", input, mode, 0., true).unwrap(), expected);
+        }
+        assert_eq!(
+            transform("lines", "A\na", "Duplicates", 0., true).unwrap(),
+            ""
+        );
+    }
+
+    #[test]
+    fn json_reports_position() {
+        for (en, location) in [(true, "line 2 column 1"), (false, "řádek 2, sloupec 1")] {
+            let error = transform("json", "[1,\n]", "Pretty", 0., en).unwrap_err();
+            assert!(error.contains(location), "{error}");
+        }
+    }
+
+    #[test]
     fn transforms_match_windows_behaviour() {
         for (id, s, m, n, out) in [
             ("count", "a b", "", 0., "3 characters · 2 words · 1 line"),
@@ -3845,7 +3919,7 @@ mod tests {
                 .unwrap()
                 .contains("1000 KB")
         );
-        assert!(transform("b64", "??", "Decode", 0., true).is_none());
+        assert!(transform("b64", "??", "Decode", 0., true).is_err());
     }
 
     #[test]

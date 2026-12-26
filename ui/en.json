@@ -859,7 +859,7 @@
     "id": "lines",
     "title": "Clean lines",
     "sub": "Trim, deduplicate, sort",
-    "tags": "Uklidit řádky Clean lines Duplicity, mezery a řazení Trim, deduplicate, sort lines",
+    "tags": "Uklidit řádky Clean lines Duplicity, mezery a řazení Trim, deduplicate, sort lines duplicates reverse descending obrátit sestupně",
     "type": "quick",
     "group": "text",
     "category": "other"
