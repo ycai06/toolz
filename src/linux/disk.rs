@@ -4,7 +4,7 @@ use eframe::egui::{
     self, Align2, Button, Context, CursorIcon, FontId, Label, RichText, ScrollArea, Sense, Stroke,
     StrokeKind, TextEdit, Ui, pos2, vec2,
 };
-use quant::{engine::err, system};
+use toolz::{engine::err, system};
 use std::{
     cmp::Reverse,
     collections::{BinaryHeap, HashMap},

@@ -3,7 +3,7 @@ use super::{ACCENT, MUTED, RED, TEXT, config_dir, tr};
 use eframe::egui::{
     self, Button, ComboBox, Context, DragValue, Label, RichText, TextEdit, Ui, vec2,
 };
-use quant::{engine::err, system};
+use toolz::{engine::err, system};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,

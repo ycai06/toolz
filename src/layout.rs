@@ -57,7 +57,7 @@ fn windows_font(file: &str) -> PathBuf {
     PathBuf::from(std::env::var_os("WINDIR").unwrap_or("C:/Windows".into())).join("Fonts").join(file)
 }
 pub fn theme(ctx: &Context) -> HashMap<String, TextureHandle> {
-    // QUANT has only a dark look. Without this egui follows Windows and replaces
+    // Toolz has only a dark look. Without this egui follows Windows and replaces
     // the style below with its own light one, under the same white labels.
     ctx.set_theme(eframe::egui::Theme::Dark);
     let mut fonts = FontDefinitions::default();
@@ -491,7 +491,7 @@ impl App {
         text(
             p,
             c + vec2(if small { 19. } else { 23. }, 0.),
-            "QUANT",
+            "Toolz",
             if small {
                 16.
             } else if narrow {

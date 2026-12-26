@@ -1,19 +1,19 @@
 [package]
-name = "quant"
+name = "toolz"
 version = "1.24.1"
 edition = "2024"
-description = "QUANT"
+description = "Toolz"
 license = "MIT"
-repository = "https://github.com/noqter/QUANT"
+repository = "https://github.com/ycai06/toolz"
 autobins = false
-default-run = "QUANT"
+default-run = "Toolz"
 
 [[bin]]
-name="QUANT"
+name="Toolz"
 path="src/main.rs"
 
 [[bin]]
-name="quant-linux"
+name="toolz-linux"
 path="src/linux_main.rs"
 
 [build-dependencies]

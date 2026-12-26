@@ -1,10 +1,10 @@
-# Keeping QUANT releases safe
+# Keeping Toolz releases safe
 
 ## Before sharing code or filing a report
 
 - Keep credentials, private signing keys, authentication cookies, local configuration and personal data off GitHub. This includes commit messages, issue text, logs, screenshots, archives and build output.
 - Use sample data in screenshots. Remove real pairing codes, QR codes, addresses, account names and local paths. Check the author and committer email before publishing. GitHub provides a [private commit email](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address).
-- The public verification key in `ui/update.cjs` lets the app verify updates. Keep the corresponding private key outside source control. Building and testing QUANT requires no publishing credentials.
+- The public verification key in `ui/update.cjs` lets the app verify updates. Keep the corresponding private key outside source control. Building and testing Toolz requires no publishing credentials.
 - Review staged files with `git diff --cached --stat`. Check the staged changes and outgoing history with [Gitleaks](https://github.com/gitleaks/gitleaks) v8 or later. Do not bypass a warning to push a credential.
 
 ```sh
@@ -14,7 +14,7 @@ gitleaks git --log-opts="--all" --redact=100
 
 ## Packaging
 
-Use the [Windows build instructions](docs/build.md). The build script remaps compiler paths and the packaging script checks the executable for local profile paths. Review the files in the package before distributing it. Only ship the application and its listed dependencies, documentation and licenses.
+Use the [Windows build instructions](README.md#build-on-linux-or-windows). The build script remaps compiler paths and the packaging script checks the executable for local profile paths. Review the files in the package before distributing it. Only ship the application and its listed dependencies, documentation and licenses.
 
 ## If you find exposed credentials
 

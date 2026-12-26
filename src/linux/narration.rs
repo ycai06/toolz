@@ -7,7 +7,7 @@ use cpal::{
 use eframe::egui::{
     self, Align2, Button, ComboBox, FontId, RichText, Sense, Slider, Stroke, StrokeKind, Ui, vec2,
 };
-use quant::system;
+use toolz::system;
 use std::{
     fs,
     io::{BufWriter, Seek, SeekFrom, Write as _},

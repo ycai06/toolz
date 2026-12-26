@@ -1145,7 +1145,7 @@
   },
   {
     "id": "island",
-    "title": "QUANT Island",
+    "title": "Toolz Island",
     "sub": "Hudba, výkon a rychlé akce",
     "type": "island",
     "tags": "hudba music overlay spotify dynamic island widget",
@@ -1155,7 +1155,7 @@
   },
   {
     "id": "portal",
-    "title": "QUANT Portal",
+    "title": "Toolz Portal",
     "sub": "Přetáhni soubory a text do mobilu",
     "type": "portal",
     "tags": "mobil přenos transfer wifi phone qr link",
@@ -1165,7 +1165,7 @@
   },
   {
     "id": "deck",
-    "title": "QUANT Deck",
+    "title": "Toolz Deck",
     "sub": "Ovládací panel v telefonu",
     "type": "deck",
     "tags": "mobil phone wifi stream deck ovládání shortcuts",
@@ -1175,7 +1175,7 @@
   },
   {
     "id": "pulse",
-    "title": "QUANT Pulse",
+    "title": "Toolz Pulse",
     "sub": "Posledních 30 sekund výkonu",
     "type": "pulse",
     "tags": "cpu gpu lag fps disk výkon ram performance",
@@ -1185,7 +1185,7 @@
   },
   {
     "id": "pocket",
-    "title": "QUANT Pocket",
+    "title": "Toolz Pocket",
     "sub": "Odlož soubory a přetáhni je najednou",
     "type": "pocket",
     "tags": "files soubory kapsa zip drag drop convert",

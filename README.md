@@ -1,3 +1,5 @@
+<img src="tray.png" width="80" alt="">
+
 # Toolz for macOS
 
 Toolz combines media conversion, image editing, text utilities and local file transfers in one Apple Silicon app.
@@ -10,7 +12,7 @@ Toolz combines media conversion, image editing, text utilities and local file tr
 2. Install the external media and online tools with Homebrew using `brew install ffmpeg node yt-dlp`.
 3. Open Toolz. The build is locally signed and has not been notarized by Apple. macOS may block downloaded builds. You can also build from source below.
 
-New installations save output to `~/Toolz`. Existing QUANT preferences are read on first use if present. Toolz writes its own settings under `~/Library/Application Support/Toolz`.
+New installations save output to `~/Toolz`. Toolz writes its own settings under `~/Library/Application Support/Toolz`.
 
 ## Mac support
 
@@ -32,8 +34,8 @@ cd toolz
 ./packaging/macos/build.sh
 ```
 
-The build script checks the local signature and dependencies and writes `dist/Toolz-macOS.zip`. The shared Rust frontend retains its upstream Cargo target name, `quant-linux`.
+The build script checks the local signature and dependencies and writes `dist/Toolz-macOS.zip`.
 
-## Credits
+## License
 
-Toolz is an independent macOS adaptation of [noqter/QUANT v1.24.1](https://github.com/noqter/QUANT/tree/4d9a823c13bc51b5db1326f2fc35e24f56b58af8). Copyright © 2026 noqter and QUANT contributors. See the [MIT license](LICENSE), [third-party notices](THIRD_PARTY.md) and [original documentation](UPSTREAM.md). The upstream Windows and Linux instructions refer to QUANT.
+See the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY.md).

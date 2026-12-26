@@ -304,8 +304,8 @@ fn shared_formats(files: &[PathBuf]) -> String {
 }
 /// Document actions that work for every selected file.
 fn shared_actions(files: &[PathBuf], en: bool) -> Vec<(String, String)> {
-    let options = |p: &PathBuf| quant::document::options(&extension(p), en);
-    let mut list = quant::document::options(&files.first().map(|p| extension(p)).unwrap_or_default(), en);
+    let options = |p: &PathBuf| toolz::document::options(&extension(p), en);
+    let mut list = toolz::document::options(&files.first().map(|p| extension(p)).unwrap_or_default(), en);
     list.retain(|o| files.iter().all(|p| options(p).contains(o)));
     list
 }
@@ -1995,7 +1995,7 @@ impl App {
             self.work(move |cancel| {
                 batch(sources, cancel, |source| {
                     if kind == "voicesplit" {
-                        return quant::workshop::separate(
+                        return toolz::workshop::separate(
                             Path::new(&source), &output, &dir().join("Models"), option == "three", cancel,
                         );
                     }
@@ -2016,7 +2016,7 @@ impl App {
                                 "This video needs a higher size limit. Increase the MB value.",
                             ).into();
                         }
-                        quant::document::explain(en, &e).map_or_else(|| record::message(en, &e), Into::into)
+                        toolz::document::explain(en, &e).map_or_else(|| record::message(en, &e), Into::into)
                     })
                 })
             });

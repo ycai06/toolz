@@ -1,4 +1,4 @@
-// A phone reaches QUANT only when Windows Firewall lets it in. Without a rule the
+// A phone reaches Toolz only when Windows Firewall lets it in. Without a rule the
 // phone loads forever, while the same address opens fine on this PC.
 use super::{
     controls,
@@ -24,7 +24,7 @@ use windows::Win32::{
 
 pub const ARGUMENT: &str = "--allow-phone";
 
-/// The program that listens for the phone: Node for most tools, QUANT for Phone transfer.
+/// The program that listens for the phone: Node for most tools, Toolz for Phone transfer.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Listener {
     Bridge,
@@ -53,7 +53,7 @@ fn verdict(rule: &str, program: &str, profile: &str) -> Option<bool> {
     let ours = all("App")
         .iter()
         .any(|v| v.to_lowercase() == program.to_lowercase());
-    // A rule for chosen ports says nothing about the random port QUANT uses.
+    // A rule for chosen ports says nothing about the random port Toolz uses.
     (ours
         && is("Active", "TRUE")
         && is("Dir", "In")
@@ -170,7 +170,7 @@ pub fn allow() -> i32 {
         done &= run(&[
             "add".into(),
             "rule".into(),
-            "name=QUANT phone".into(),
+            "name=Toolz phone".into(),
             "dir=in".into(),
             "action=allow".into(),
             "protocol=TCP".into(),
@@ -267,7 +267,7 @@ pub fn hint(ui: &mut Ui, en: bool, listener: Listener) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    const APP: &str = r"C:\Users\Jan & Eva\QUANT\tools\node.exe";
+    const APP: &str = r"C:\Users\Jan & Eva\Toolz\tools\node.exe";
     fn rule(action: &str, extra: &str) -> String {
         format!("v2.33|Action={action}|Active=TRUE|Dir=In|Protocol=6{extra}|App={APP}|Name=node|")
     }
